@@ -99,6 +99,9 @@ def main() -> None:
             with urlopen(f"http://127.0.0.1:{port}/health", timeout=5) as response:
                 if response.status != 200:
                     raise RuntimeError(f"health check returned HTTP {response.status}")
+            hold_seconds = float(os.getenv("PROVENYXIS_SMOKE_HOLD_SECONDS", "0"))
+            if hold_seconds > 0:
+                time.sleep(hold_seconds)
             return
         import webview
 

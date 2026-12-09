@@ -24,6 +24,7 @@ jobs:
         run: |
           $env:PROVENYXIS_SMOKE_ONLY = "1"
           $env:PROVENYXIS_SMOKE_PORT = "18100"
+          $env:PROVENYXIS_SMOKE_HOLD_SECONDS = "10"
           $env:PROVENYXIS_WORKSPACE = "$env:RUNNER_TEMP\provenyxis-workspace"
           $process = Start-Process -FilePath "dist/PROVENYXIS.exe" -PassThru
           try {
