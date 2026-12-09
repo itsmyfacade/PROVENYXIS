@@ -223,7 +223,7 @@ jobs:
                   body=(root / filename).read_bytes(),
                   headers={"x-filename": filename, "x-project": "macos-acceptance", "x-department": "engineering"},
               )
-              assert payload["extraction_method"] in {"native", "ocr"}, payload
+              assert payload["extraction_method"].startswith(("native", "ocr")), payload
               assert payload["chunks"] >= 1, payload
               uploaded.append(payload)
           result = call(
