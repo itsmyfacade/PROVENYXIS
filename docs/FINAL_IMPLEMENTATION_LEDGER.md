@@ -55,7 +55,7 @@ Canonical ledger for Final Implementation Phase maintenance work. Statuses are e
 | DESK-04 | maintenance | Updated packaged executable includes updater/runtime changes | `desktop/PROVENYXIS.spec`, `dist/PROVENYXIS.exe` | VERIFIED | PyInstaller 6.22.3 rebuilt successfully; executable smoke mode reached `GET /health` on loopback with disposable workspace and was terminated cleanly | Native GUI/icon inspection remains separate |
 | UPD-04 | maintenance | Adversarial updater safety boundary | `src/atlas/updater.py`, `tests/test_updater.py` | VERIFIED | Focused suite covers invalid product/path, stable-preview isolation, signature/key mismatch, expiry, downgrade, wrong target, size/hash mismatch, cancellation cleanup and concurrent staging lock | Native installer failure/restart behavior remains host-specific |
 | UPD-05 | maintenance | Controlled signed transition fixture | `scripts/sign_update_manifest.py`, `tests/test_updater.py` | VERIFIED | Ephemeral external Ed25519 fixture signed a `0.1.0-preview.16` manifest; signature verified, artifact staged from a newer version, workspace marker preserved; no key entered repository | This is controlled updater acceptance, not production signing or installer upgrade acceptance |
-| REL-06 | maintenance | Versioned build identity for packaged release | `src/atlas/build_identity.py`, `.github/workflows/desktop-release.yml`, `tests/test_api.py` | IMPLEMENTED_UNVERIFIED | Local build-identity regression passes; workflow writes tag/commit/timestamp metadata and validates `0.1.0-preview.N` tags | Verify in hosted CI and packaged preview.16 artifact |
+| REL-06 | maintenance | Versioned build identity for packaged release | `src/atlas/build_identity.py`, `.github/workflows/desktop-release.yml`, `tests/test_api.py` | VERIFIED | Tagged workflow `48381618648` wrote tag/commit/timestamp metadata; Windows packaging and executable smoke passed; release tag `v0.1.0-preview.16` resolves to `d7f18c7dcdd3ce638f5933902ca12a02cd4afed3` | None for the Windows preview; public deployment identity remains separately tracked |
 
 ## Execution 04 checkpoint
 
@@ -74,7 +74,15 @@ Canonical ledger for Final Implementation Phase maintenance work. Statuses are e
 - Independent Docker rerun passed: isolated build, health, real upload/retrieval, restart persistence, and teardown. The prior isolated backup/restore evidence remains valid and was not overwritten.
 - Independent disposable clean-checkout model acceptance passed with the approved local cache provision. The cached model directory and snapshot revision agree with the upstream `cross-encoder/ms-marco-MiniLM-L6-v2` configuration; its upstream config intentionally contains `_name_or_path` `cross-encoder/ms-marco-MiniLM-L-12-v2`.
 - Native Windows GUI acceptance was attempted through the available desktop automation helper, but the helper failed to start with `The directory name is invalid (os error 267)`. No GUI pass is claimed; the requirement remains `IMPLEMENTED_UNVERIFIED`.
-- Maintenance ledger update: 52 requirements — 40 VERIFIED, 4 IMPLEMENTED_UNVERIFIED, 6 PARTIAL, 2 BLOCKED_EXTERNAL, 0 NOT_STARTED, 0 FAILED. The prior 44-row audit checkpoint is preserved above as historical evidence.
+- Maintenance ledger update: 52 requirements — 41 VERIFIED, 3 IMPLEMENTED_UNVERIFIED, 6 PARTIAL, 2 BLOCKED_EXTERNAL, 0 NOT_STARTED, 0 FAILED. The prior 44-row audit checkpoint is preserved above as historical evidence.
+
+## Maintenance release checkpoint
+
+- Reviewed source commit: `d7f18c7dcdd3ce638f5933902ca12a02cd4afed3`; pushed normally to private `origin/main`; working tree was clean before release tagging.
+- Hosted CI run `48381271533` passed: Python and browser jobs succeeded, including Playwright installation, browser, theme, security and accessibility acceptance.
+- Tagged desktop workflow `48381618648`: Windows job `148580860016` passed packaging, build identity, SBOM/notices, executable smoke, Inno Setup compilation and installer smoke; release job `148583074198` passed. macOS job `148580859347` was cancelled before steps and produced no artifact.
+- Published prerelease: `https://github.com/itsmyfacade/PROVENYXIS/releases/tag/v0.1.0-preview.16`. Windows portable ZIP digest `d8597ca44dddc9c7353d115e3fd945906b7db342dad8c61255d44494b16bc054`; installer digest `479a8a7c5d033431fcee678d2014ef6a795758ad4b66f180fc1e329b4b2995da`.
+- The release manifest is explicitly unsigned because no authorized production signing key/feed exists. Ed25519 verification and controlled signed-transition tests are verified fixtures, not production trust infrastructure. Automatic installation remains disabled; verified download/staging is the supported boundary.
 
 ## Execution 01 checkpoint
 
