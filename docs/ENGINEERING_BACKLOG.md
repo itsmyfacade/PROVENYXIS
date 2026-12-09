@@ -56,6 +56,8 @@ Run the remaining compatible corrected-manifest strategies with stable case-leve
 - `scripts/audit_enterprise_benchmark.py` writes the reconciliation to `data/runtime/enterprise-pretrained-2000-audit.json`.
 - Historical p50 timings are not comparable end-to-end measurements because the runner starts strategy timers after query embedding and, for reranking, after candidate generation.
 - `src/atlas/evaluate.py` now de-duplicates candidate identities before metric calculation; a regression test covers repeated candidates.
+- `scripts/run_corrected_benchmark.py` now reports stages, writes atomic checkpoints, persists per-case rows during execution, records failures, supports `--max-cases`, and supports `--database` to reuse a compatible existing index.
+- Corrected V2 case IDs match `data/runtime/enterprise-pretrained.sqlite3`; they do not match `data/runtime/multiformat-v2.sqlite3`, so the latter must not be used for corrected-manifest scoring without an explicit identity reconciliation.
 
 ## Phase 06A implementation evidence
 

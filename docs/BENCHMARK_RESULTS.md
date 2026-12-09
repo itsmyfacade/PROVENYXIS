@@ -46,6 +46,20 @@ The remaining six-strategy / 12,500-evaluation acceptance workload is not
 complete. The historical artifact covers 6,000 pretrained strategy evaluations;
 lexical, deterministic baselines, OCR, authorization, and insufficiency
 evaluations require separate compatible execution and artifacts.
+
+## Corrected-runner execution boundary
+
+`scripts/run_corrected_benchmark.py` now emits stage progress, writes atomic
+JSON checkpoints, records per-case metric rows while running, reports durable
+failure details, supports bounded smoke runs with `--max-cases`, and can reuse
+an existing database with `--database` instead of re-ingesting the corpus.
+
+The corrected V2 target IDs are compatible with
+`data/runtime/enterprise-pretrained.sqlite3` but not with
+`data/runtime/multiformat-v2.sqlite3`; the latter contains a different
+multiformat identity namespace. A three-case smoke against the compatible
+enterprise database completed 9 deterministic strategy evaluations in 0.29
+seconds. This is a smoke artifact, not an enterprise result.
 # Phase 08 pretrained development experiment
 
 The first integrated pretrained experiment ran on the 150-case development
