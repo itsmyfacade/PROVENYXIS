@@ -13,6 +13,7 @@ Canonical ledger for Final Implementation Phase maintenance work. Statuses are e
 | PUB-01 | 01 | Public service health/readiness | Render service | VERIFIED | Public `/health`, `/readiness` return 200 | Continue revision verification |
 | PUB-02 | 01 | Public frontend security correction | `frontend/app.js`, `scripts/security_acceptance.py` | VERIFIED | Public Playwright adversarial test passed; no injected element executed | None for current revision |
 | PUB-03 | 01 | Public service runs latest source commit | Render configuration | VERIFIED | Public `/build-info` reports executable code commit `03df982f78b4f0d52b9b28fe9f1b0a3e1feb0c64`; `/health` and `/readiness` pass | None for current revision |
+| PUB-04 | maintenance | Public repository and distribution readiness | `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, `docs/PLATFORM_SUPPORT.md`, `docs/INSTALLATION.md`, `.github/ISSUE_TEMPLATE/` | PARTIAL | Current-tree/history audit found no credentials, private databases, model caches, personal documents or large tracked blobs; public maintainer documentation and issue/PR scaffolding added; release remains private and unsigned | Founder must authorize repository visibility, choose a governing license, and resolve PyMuPDF/Tesseract/model/native redistribution obligations before public source or binary distribution |
 | SEC-01 | 01 | Dynamic text rendered safely | `frontend/app.js` | VERIFIED | Source scan plus adversarial browser acceptance | Expand upload/path traversal tests |
 | SEC-02 | 01 | Public uploads denied | `src/atlas/api.py` | VERIFIED | Existing hosted behavior and browser/API checks | None |
 | DESK-01 | 01 | Desktop dependency declaration | `pyproject.toml` desktop extra | VERIFIED | `pyinstaller` and `pywebview` declared | Local install/build |
@@ -84,6 +85,15 @@ Canonical ledger for Final Implementation Phase maintenance work. Statuses are e
 - The macOS packaged runtime acceptance exercised the native BUNDLE on ARM64, real TXT/PDF ingestion, BM25 retrieval with expected source evidence, persistence, shutdown, and fresh extracted-ZIP startup. No native graphical macOS or Windows GUI pass is claimed because no interactive desktop/screenshots were available.
 - The release is unsigned and unnotarized. No Authenticode certificate, Apple signing/notarization credentials, production update trust root, or paid infrastructure was activated. SBOM and third-party notices were published with the release; full legal clearance remains outside this acceptance.
 - Final reconciled ledger count: 56 requirements — 45 VERIFIED, 4 IMPLEMENTED_UNVERIFIED, 6 PARTIAL, 1 BLOCKED_EXTERNAL, 0 NOT_STARTED, 0 FAILED. The remaining external blocker is production signing/distribution authorization; GUI rows remain implemented but unverified.
+
+## Public release-readiness checkpoint
+
+- Current audit revision before this documentation commit: `e7b300eec5d924f58a5d14182b493ced147850a8`; repository and `origin/main` were aligned and the worktree was clean at the start of the audit.
+- History/current-tree review found no tracked credential values, private databases, model caches, personal documents, release binaries or large tracked blobs. `.env.example` contains only the placeholder variable name `ATLAS_API_KEY` and no secret value.
+- Added public-maintainer documentation: root `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, `docs/PLATFORM_SUPPORT.md`, `docs/INSTALLATION.md`, pull-request template and GitHub issue templates.
+- Independent validation after the documentation changes: 45 tests passed; Ruff, compilation, GitHub YAML parsing and `git diff --check` passed.
+- Public release remains gated: no governing project license is assigned; PyMuPDF, Tesseract/OCR assets, model weights/tokenizers, native dependencies and complete transitive redistribution obligations require Founder/legal review. Repository visibility remains private.
+- Reconciled ledger count after adding PUB-04: 57 requirements — 45 VERIFIED, 4 IMPLEMENTED_UNVERIFIED, 7 PARTIAL, 1 BLOCKED_EXTERNAL, 0 NOT_STARTED, 0 FAILED.
 
 ## Execution 04 checkpoint
 
