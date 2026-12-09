@@ -177,8 +177,89 @@ jobs:
           trap 'kill "$PID" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do curl --fail --silent http://127.0.0.1:18102/health && exit 0; sleep 0.5; done
           exit 1
+      - name: Accept packaged TXT PDF retrieval and persistence
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PROVENYXIS_SMOKE_ONLY=1
+          export PROVENYXIS_SMOKE_PORT=18103
+          export PROVENYXIS_SMOKE_HOLD_SECONDS=90
+          export PROVENYXIS_WORKSPACE="$RUNNER_TEMP/provenyxis-runtime-acceptance"
+          rm -rf "$PROVENYXIS_WORKSPACE"
+          dist/PROVENYXIS.app/Contents/MacOS/PROVENYXIS >"$RUNNER_TEMP/provenyxis-runtime.log" 2>&1 &
+          PID=$!
+          cleanup() { kill "$PID" 2>/dev/null || true; wait "$PID" 2>/dev/null || true; }
+          trap cleanup EXIT
+          for i in $(seq 1 40); do curl --fail --silent http://127.0.0.1:18103/health >/dev/null && break; sleep 0.5; done
+          curl --fail --silent http://127.0.0.1:18103/readiness >/dev/null
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          import fitz
+          root = Path(os.environ["RUNNER_TEMP"])
+          pdf = fitz.open()
+          page = pdf.new_page()
+          page.insert_text((72, 72), "PROVENYXIS macOS acceptance evidence: PDF source is retrievable.")
+          (root / "provenyxis-acceptance.pdf").write_bytes(pdf.tobytes())
+          (root / "provenyxis-acceptance.txt").write_text(
+              "PROVENYXIS macOS acceptance evidence: TXT source is retrievable.", encoding="utf-8"
+          )
+          PY
+          python - <<'PY'
+          import json, os, time
+          from pathlib import Path
+          import httpx
+          base = "http://127.0.0.1:18103"
+          root = Path(os.environ["RUNNER_TEMP"])
+          client = httpx.Client(timeout=15)
+          uploaded = []
+          for filename in ("provenyxis-acceptance.txt", "provenyxis-acceptance.pdf"):
+              response = client.post(
+                  f"{base}/v1/documents",
+                  content=(root / filename).read_bytes(),
+                  headers={"x-filename": filename, "x-project": "macos-acceptance", "x-department": "engineering"},
+              )
+              response.raise_for_status()
+              payload = response.json()
+              assert payload["extraction_method"] in {"native", "ocr"}, payload
+              assert payload["chunks"] >= 1, payload
+              uploaded.append(payload)
+          result = client.post(
+              f"{base}/v1/retrieve",
+              json={"query": "macOS acceptance evidence PDF source retrievable", "mode": "bm25", "top_k": 5},
+          )
+          result.raise_for_status()
+          rows = result.json()["results"]
+          assert any(row["source"]["filename"] == "provenyxis-acceptance.pdf" for row in rows), rows
+          workspace = Path(os.environ["PROVENYXIS_WORKSPACE"])
+          database = workspace / "provenyxis.sqlite3"
+          assert database.exists(), database
+          print(json.dumps({"uploaded": uploaded, "retrieved_source": "provenyxis-acceptance.pdf", "database": str(database)}))
+          PY
+          cleanup
+          trap - EXIT
+          test ! -e "/proc/$PID" 2>/dev/null || true
+          rm -rf "$RUNNER_TEMP/provenyxis-runtime-acceptance"
       - run: ditto -c -k --sequesterRsrc --keepParent dist/PROVENYXIS.app PROVENYXIS-${VERSION}-macos-${{ matrix.arch }}.zip
       - run: shasum -a 256 PROVENYXIS-${VERSION}-macos-${{ matrix.arch }}.zip > PROVENYXIS-${VERSION}-macos-${{ matrix.arch }}.zip.sha256
+      - name: Fresh extraction smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          fresh="$RUNNER_TEMP/provenyxis-fresh"
+          rm -rf "$fresh"
+          mkdir -p "$fresh"
+          unzip -q "PROVENYXIS-${VERSION}-macos-${{ matrix.arch }}.zip" -d "$fresh"
+          test -d "$fresh/PROVENYXIS.app"
+          export PROVENYXIS_SMOKE_ONLY=1
+          export PROVENYXIS_SMOKE_PORT=18104
+          export PROVENYXIS_SMOKE_HOLD_SECONDS=3
+          export PROVENYXIS_WORKSPACE="$RUNNER_TEMP/provenyxis-fresh-workspace"
+          "$fresh/PROVENYXIS.app/Contents/MacOS/PROVENYXIS" &
+          PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do curl --fail --silent http://127.0.0.1:18104/health && exit 0; sleep 0.5; done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: provenyxis-macos-${{ matrix.arch }}
@@ -187,7 +268,7 @@ jobs:
             PROVENYXIS-${VERSION}-macos-${{ matrix.arch }}.zip.sha256
 
   release:
-    if: always() && startsWith(github.ref, 'refs/tags/v') && needs.windows.result == 'success'
+    if: always() && startsWith(github.ref, 'refs/tags/v') && needs.windows.result == 'success' && needs.macos.result == 'success'
     needs: [windows, macos]
     runs-on: ubuntu-latest
     steps:
