@@ -57,6 +57,7 @@ Canonical ledger for Final Implementation Phase, Execution 04 of 05. Statuses ar
 - Hosted Windows installation acceptance passed: Inno Setup compile, silent install, installed executable smoke, uninstaller, and delayed executable removal. No earlier installer was available for upgrade testing. The artifact is unsigned; no Authenticode or trusted-publisher claim is made.
 - Hosted CI run `48313183806` passed: browser job `148335490270` executed Playwright install, browser, theme, security and accessibility acceptance; Python job `148335490992` passed lint, compile and pytest.
 - Local Docker full lifecycle passed with real upload/retrieval, restart retrieval, volume backup, new-volume restore, restored retrieval, and clean teardown.
+- Read-only external public check at `https://provenyxis-public-demo.onrender.com`: `/ui`, `/health`, `/readiness`, and `/build-info` returned successfully; `/build-info` reported commit `3e5c2106b1878d7acc36f0049db2939ade1adaa7`; a real BM25 request returned one authorized result whose source filename was `demo_budget.txt`.
 - The public GitHub release URL for the Windows-only prerelease is `https://github.com/itsmyfacade/PROVENYXIS/releases/tag/v0.1.0-preview.15`; macOS was intentionally not included because its job was cancelled before execution.
 
 ## Execution 01 checkpoint
