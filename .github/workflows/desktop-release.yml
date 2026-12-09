@@ -206,30 +206,33 @@ jobs:
           )
           PY
           python - <<'PY'
-          import json, os, time
+          import json, os
           from pathlib import Path
-          import httpx
+          from urllib.request import Request, urlopen
           base = "http://127.0.0.1:18103"
           root = Path(os.environ["RUNNER_TEMP"])
-          client = httpx.Client(timeout=15)
+          def call(path, method="GET", body=None, headers=None):
+              request = Request(f"{base}{path}", data=body, headers=headers or {}, method=method)
+              with urlopen(request, timeout=15) as response:
+                  return json.loads(response.read().decode("utf-8"))
           uploaded = []
           for filename in ("provenyxis-acceptance.txt", "provenyxis-acceptance.pdf"):
-              response = client.post(
-                  f"{base}/v1/documents",
-                  content=(root / filename).read_bytes(),
+              payload = call(
+                  "/v1/documents",
+                  method="POST",
+                  body=(root / filename).read_bytes(),
                   headers={"x-filename": filename, "x-project": "macos-acceptance", "x-department": "engineering"},
               )
-              response.raise_for_status()
-              payload = response.json()
               assert payload["extraction_method"] in {"native", "ocr"}, payload
               assert payload["chunks"] >= 1, payload
               uploaded.append(payload)
-          result = client.post(
-              f"{base}/v1/retrieve",
-              json={"query": "macOS acceptance evidence PDF source retrievable", "mode": "bm25", "top_k": 5},
+          result = call(
+              "/v1/retrieve",
+              method="POST",
+              body=json.dumps({"query": "macOS acceptance evidence PDF source retrievable", "mode": "bm25", "top_k": 5}).encode("utf-8"),
+              headers={"Content-Type": "application/json"},
           )
-          result.raise_for_status()
-          rows = result.json()["results"]
+          rows = result["results"]
           assert any(row["source"]["filename"] == "provenyxis-acceptance.pdf" for row in rows), rows
           workspace = Path(os.environ["PROVENYXIS_WORKSPACE"])
           database = workspace / "provenyxis.sqlite3"
