@@ -17,19 +17,24 @@ def main() -> None:
         page = browser.new_page(viewport={"width": 1440, "height": 1000})
         errors: list[str] = []
         page.on("console", lambda message: errors.append(message.text) if message.type == "error" else None)
-        page.goto(f"{base_url}/ui", wait_until="networkidle")
+        page.goto(f"{base_url}/ui", wait_until="domcontentloaded")
+        page.locator("[data-view='system']").click()
+        page.locator("#theme-select").wait_for(state="visible")
         page.select_option("#theme-select", "midnight")
         assert page.evaluate("document.documentElement.dataset.theme") == "midnight"
-        page.screenshot(path=str(output / "overview-midnight.png"), full_page=True)
-        page.reload(wait_until="networkidle")
+        page.screenshot(path=str(output / "overview-midnight.png"), full_page=False)
+        page.reload(wait_until="domcontentloaded")
         assert page.evaluate("localStorage.getItem('provenyxis-theme')") == "midnight"
+        page.locator("[data-view='system']").click()
+        page.locator("#theme-select").wait_for(state="visible")
         page.select_option("#theme-select", "graphite")
         assert page.evaluate("document.documentElement.dataset.theme") == "graphite"
         page.set_viewport_size({"width": 390, "height": 844})
-        page.get_by_role("button", name="Open navigation").click()
+        page.locator("#mobile-menu").click()
         assert page.locator("#sidebar.open").count() == 1
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-        page.screenshot(path=str(output / "overview-graphite-mobile.png"), full_page=True)
+        page.screenshot(path=str(output / "overview-graphite-mobile.png"), full_page=False)
+        page.close()
         browser.close()
         if errors:
             raise AssertionError(f"browser console errors: {errors}")
