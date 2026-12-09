@@ -4,10 +4,10 @@ Canonical ledger for Final Implementation Phase, Execution 01 of 05. Statuses ar
 
 | ID | Scope | Requirement | Implementation | Status | Acceptance command / evidence | Remaining action |
 |---|---|---|---|---|---|---|
-| FND-01 | 01 | Preserve source history and authorized remote | Git `main`, `origin` | VERIFIED | `git ls-remote origin refs/heads/main` → `4b3cd5b1567aa49730d800b197b85996d1346469` | None |
+| FND-01 | 01 | Preserve source history and authorized remote | Git `main`, `origin` | VERIFIED | `git ls-remote origin refs/heads/main` → `812c29e7b57f361b75ccaa41caa34f653ead535f` | None |
 | FND-02 | 01 | Python regression and lint | `pyproject.toml`, `tests/` | VERIFIED | `.venv\\Scripts\\python.exe -m pytest -q` → 31 passed; Ruff passed | Recheck in CI |
-| FND-03 | 01 | Browser dependency declared and installed reproducibly | `pyproject.toml` `[project.optional-dependencies].browser`, `.github/workflows/ci.yml` | IMPLEMENTED_UNVERIFIED | Failed run `48261133828`, browser job `148155030150`: `No module named playwright`; corrected install now includes `.[dev,documents,browser]` | Push and inspect corrected workflow |
-| FND-04 | 01 | Browser/theme/security CI execution | `.github/workflows/ci.yml` | IMPLEMENTED_UNVERIFIED | Browser job runs isolated API plus browser, theme, and security scripts; prior run skipped these after dependency failure | Requires new GitHub Actions run |
+| FND-03 | 01 | Browser dependency declared and installed reproducibly | `pyproject.toml` `[project.optional-dependencies].browser`, `.github/workflows/ci.yml` | VERIFIED | Run `48265374452`, browser job `148169320180`: `pip install -e ".[dev,documents,browser]"` and Chromium installation succeeded | None |
+| FND-04 | 01 | Browser/theme/security CI execution | `.github/workflows/ci.yml` | IMPLEMENTED_UNVERIFIED | Run `48265374452`: browser acceptance passed; theme acceptance failed at mobile overflow assertion; security was consequently skipped | Apply responsive overflow correction and rerun CI |
 | FND-05 | 01 | Safe deployment identity | `src/atlas/api.py`, `frontend/app.js`, `tests/test_api.py` | IMPLEMENTED_UNVERIFIED | Local API test passes; `/build-info` fields are non-sensitive | Verify public response after Render deploy |
 | FND-06 | 01 | Master completion ledger | `docs/FINAL_IMPLEMENTATION_LEDGER.md` | VERIFIED | This ledger | Update after each execution |
 | PUB-01 | 01 | Public service health/readiness | Render service | VERIFIED | Public `/health`, `/readiness` return 200 | Continue revision verification |
@@ -16,10 +16,10 @@ Canonical ledger for Final Implementation Phase, Execution 01 of 05. Statuses ar
 | SEC-01 | 01 | Dynamic text rendered safely | `frontend/app.js` | VERIFIED | Source scan plus adversarial browser acceptance | Expand upload/path traversal tests |
 | SEC-02 | 01 | Public uploads denied | `src/atlas/api.py` | VERIFIED | Existing hosted behavior and browser/API checks | None |
 | DESK-01 | 01 | Desktop dependency declaration | `pyproject.toml` desktop extra | VERIFIED | `pyinstaller` and `pywebview` declared | Local install/build |
-| DESK-02 | 01 | Packaged Windows smoke | `desktop/PROVENYXIS.spec`, `desktop/launcher.py` | IMPLEMENTED_UNVERIFIED | Existing launcher regression passed; local PyInstaller was initially unavailable | Install desktop extra and build |
+| DESK-02 | 01 | Packaged Windows smoke | `desktop/PROVENYXIS.spec`, `desktop/launcher.py` | VERIFIED | Local PyInstaller build completed; `PROVENYXIS_SMOKE_ONLY=1` packaged executable became healthy on loopback and stopped cleanly | Native GUI acceptance remains separate |
 | DESK-03 | 01 | Native Windows GUI acceptance | Desktop runtime | IMPLEMENTED_UNVERIFIED | Not executable in managed headless session | Host GUI acceptance |
 | MAC-01 | 01 | macOS build | `.github/workflows/desktop-release.yml` | BLOCKED_EXTERNAL | Prior macOS job cancelled before steps; connector log access unavailable | Restore Actions authorization and inspect cancellation |
-| DOCKER-01 | 01 | Docker runtime | `Dockerfile`, `docker-compose.yml` | IMPLEMENTED_UNVERIFIED | Runtime not yet executed in this execution | Check daemon and run isolated compose |
+| DOCKER-01 | 01 | Docker runtime | `Dockerfile`, `docker-compose.yml` | VERIFIED | Isolated `docker compose -p provenyxis-execution01 up -d --build`; `/health`, `/readiness`, `/build-info` returned 200; isolated stack stopped cleanly | Full document lifecycle/restart/backup acceptance remains |
 | CLEAN-01 | 01 | Clean-checkout reproducibility | README/setup/config | NOT_STARTED | No clean checkout executed in this execution | Clone and run documented setup |
 | LIC-01 | 01 | Dependency/SBOM/license inventory | `scripts/generate_python_sbom.py`, docs | PARTIAL | SBOM tooling exists; full distribution review incomplete | Complete notices and model/OCR review |
 | RES-01 | 02 | Corrected six-strategy research | `scripts/run_corrected_benchmark.py`, research artifacts | PARTIAL | Historical deterministic and pretrained artifacts preserved | Execute corrected pretrained/specialized runs |
@@ -34,8 +34,12 @@ Canonical ledger for Final Implementation Phase, Execution 01 of 05. Statuses ar
 
 ## Execution 01 checkpoint
 
-- Current local and remote source revision: `4b3cd5b1567aa49730d800b197b85996d1346469`.
+- Current local and remote source revision: `812c29e7b57f361b75ccaa41caa34f653ead535f`.
 - Verified local regression: 31 passed.
+- Verified local seeded browser/theme/security acceptance; responsive CSS now constrains document overflow on mobile.
+- Verified local Windows packaged executable smoke: loopback readiness and clean termination.
+- Verified isolated Docker build/start/readiness/build-info/stop acceptance.
 - Verified public browser/theme/security acceptance against deployed revision `3f6e262`.
 - CI browser failure root cause: the workflow installed `.[dev,documents]` while Playwright was declared separately in the `browser` extra; GitHub log showed `/opt/.../python: No module named playwright`.
-- Current external blockers: GitHub/Render connector OAuth token revoked; macOS cancellation reason unavailable through the connector; native GUI and Docker runtime still require host execution.
+- Corrected CI dependency installation in commit `812c29e`; the next run installed Playwright and Chromium and reached all acceptance stages, but theme acceptance exposed a real mobile horizontal-overflow defect. The CSS correction is pending the next push/run.
+- Current external blockers: public Render revision verification remains pending; macOS cancellation reason unavailable through the connector; native GUI, installer and complete clean-checkout acceptance remain unverified.
