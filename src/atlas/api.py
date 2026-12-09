@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import json
 import os
 import time
@@ -10,12 +11,14 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 from .auth import access_policy
+from .build_identity import build_identity
 from .business import finance_analysis, legal_analysis
 from .ingest import enqueue_bytes, ingest_bytes
 from .rerank import CrossEncoderReranker
 from .retrieval import search
 from .semantic import SemanticEmbedder
 from .store import AtlasStore
+from .updater import UpdateError, fetch_manifest
 
 app = FastAPI(title="PROVENYXIS Enterprise Document Intelligence API", version="0.1.0")
 store = AtlasStore(os.getenv("ATLAS_DB_PATH", "data/runtime/atlas.sqlite3"))
@@ -93,13 +96,31 @@ def readiness():
 @app.get("/build-info")
 def build_info():
     """Expose non-sensitive release identity for deployment verification."""
-    return {
-        "product": "PROVENYXIS",
-        "version": os.getenv("PROVENYXIS_VERSION", app.version or "unknown"),
-        "commit": os.getenv("RENDER_GIT_COMMIT", os.getenv("PROVENYXIS_COMMIT", "unknown")),
-        "build_id": os.getenv("PROVENYXIS_BUILD_ID", "local"),
-        "build_timestamp": os.getenv("PROVENYXIS_BUILD_TIMESTAMP", "unknown"),
-    }
+    return build_identity(app.version or "unknown")
+
+
+@app.get("/v1/updates/check")
+def update_check():
+    """Check an operator-configured HTTPS manifest; the public demo is disabled."""
+    feed_url = os.getenv("PROVENYXIS_UPDATE_MANIFEST_URL", "").strip()
+    if not feed_url:
+        return {"enabled": False, "status": "not_configured", "available": False, "current_version": os.getenv("PROVENYXIS_VERSION", app.version or "unknown")}
+    channel = os.getenv("PROVENYXIS_UPDATE_CHANNEL", "stable")
+    current = os.getenv("PROVENYXIS_VERSION", app.version or "0.0.0")
+    try:
+        manifest = fetch_manifest(feed_url)
+        trusted_key_id = os.getenv("PROVENYXIS_UPDATE_TRUSTED_KEY_ID", "").strip()
+        trusted_key = os.getenv("PROVENYXIS_UPDATE_TRUSTED_PUBLIC_KEY", "").strip()
+        signature_verified = False
+        if trusted_key_id and trusted_key:
+            try:
+                signature_verified = manifest.verify_signature({trusted_key_id: base64.b64decode(trusted_key)})
+            except (ValueError, TypeError):
+                signature_verified = False
+        available = manifest.is_newer_than(current, channel)
+        return {"enabled": True, "status": "available" if available else "current", "available": available, "channel": channel, "current_version": current, "version": manifest.version, "artifact_name": manifest.artifact_name, "artifact_size": manifest.artifact_size, "artifact_sha256": manifest.artifact_sha256, "source_commit": manifest.source_commit, "signed": bool(manifest.signature), "signature_verified": signature_verified, "release_notes": manifest.release_notes, "automatic_install": False}
+    except (UpdateError, OSError, TimeoutError) as exc:
+        return {"enabled": True, "status": "error", "available": False, "detail": str(exc)}
 
 
 @app.post("/v1/documents")

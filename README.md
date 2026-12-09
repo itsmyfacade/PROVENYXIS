@@ -224,19 +224,23 @@ SQLite stores lifecycle state and evidence metadata. Jobs expose status and fail
 
 ## Automated testing and CI/CD
 
-Latest local validation recorded for the current baseline:
+Latest local validation recorded for the current maintenance change:
 
-- 21 tests passed.
-- 1 cross-encoder test skipped because required model assets were unavailable locally.
-- Ruff passed.
-- 46 Python files passed AST validation.
-- Browser acceptance previously passed for desktop/mobile startup, navigation, retrieval, Finance and Legal with zero console errors.
+- 39 tests passed, including updater manifest, signature, staging and preference tests.
+- Ruff, Python compilation and JavaScript syntax checks passed.
+- Seeded desktop/mobile browser and theme acceptance passed with zero console errors.
+- The Founder-supplied preview.15 installer sidecar matched its SHA-256.
 
 `.github/workflows/ci.yml` and `.github/workflows/release-quality.yml` configure Python quality checks, tests, secret-pattern scanning, dependency inventory and Docker configuration validation. No remote workflow run is claimed until a repository remote exists and the workflow actually executes.
 
 ## Desktop and distribution status
 
-No installer or signed desktop distribution is claimed. The supported demonstration target is a local Windows Python environment. macOS/Linux configurations remain portability goals rather than native acceptance results.
+The Windows `v0.1.0-preview.15` release is an unsigned development preview with
+portable and Inno Setup installer assets. It is not a trusted-publisher release
+and does not bypass SmartScreen or antivirus controls. Native GUI acceptance and
+macOS packaging remain separately classified in the acceptance ledger. The
+maintenance updater can validate and stage artifacts, but automatic execution
+is disabled until an authorized signed distribution feed exists.
 
 ## Engineering tradeoffs
 
@@ -250,7 +254,11 @@ No installer or signed desktop distribution is claimed. The supported demonstrat
 
 ## Current limitations
 
-See `docs/KNOWN_LIMITATIONS.md` and `docs/ACCEPTANCE_MATRIX.md`. In particular, do not claim full enterprise benchmark completion, live hosted LLM quality, production authentication, complete OCR-quality research, Docker runtime acceptance, remote CI success, installer readiness or original-AEGIS patch application without fresh evidence.
+See `docs/KNOWN_LIMITATIONS.md`, `docs/ACCEPTANCE_MATRIX.md` and
+`docs/UPDATES_AND_RELEASES.md`. In particular, do not claim full enterprise
+benchmark completion, live hosted LLM quality, production authentication,
+complete OCR-quality research, native GUI acceptance, macOS packaging, signed
+distribution or original-AEGIS patch application without fresh evidence.
 
 ## Documentation
 
@@ -263,6 +271,7 @@ See `docs/KNOWN_LIMITATIONS.md` and `docs/ACCEPTANCE_MATRIX.md`. In particular, 
 - `docs/SECURITY.md`
 - `docs/KNOWN_LIMITATIONS.md`
 - `docs/ACCEPTANCE_MATRIX.md`
+- `docs/UPDATES_AND_RELEASES.md`
 
 ## Licensing and acknowledgments
 

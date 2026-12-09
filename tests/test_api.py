@@ -8,6 +8,7 @@ def test_health():
         "/health",
         "/readiness",
         "/build-info",
+        "/v1/updates/check",
         "/v1/documents",
         "/v1/overview",
         "/v1/retrieve",
@@ -30,3 +31,25 @@ def test_build_info_is_non_sensitive_release_identity(monkeypatch):
         "build_timestamp": "unknown",
     }
     assert "ATLAS_DB_PATH" not in info
+
+
+def test_build_info_reads_packaged_identity_without_overriding_explicit_environment(monkeypatch, tmp_path):
+    build_file = tmp_path / "build-info.json"
+    build_file.write_text('{"product":"PROVENYXIS","version":"0.1.0-preview.16","commit":"release-sha","build_id":"tag"}', encoding="utf-8")
+    monkeypatch.delenv("PROVENYXIS_VERSION", raising=False)
+    monkeypatch.delenv("PROVENYXIS_COMMIT", raising=False)
+    monkeypatch.delenv("RENDER_GIT_COMMIT", raising=False)
+    monkeypatch.setenv("PROVENYXIS_BUILD_INFO_PATH", str(build_file))
+    info = api.build_info()
+    assert info["version"] == "0.1.0-preview.16"
+    assert info["commit"] == "release-sha"
+    assert info["build_id"] == "tag"
+
+
+def test_update_check_is_disabled_without_an_operator_feed(monkeypatch):
+    monkeypatch.delenv("PROVENYXIS_UPDATE_MANIFEST_URL", raising=False)
+    result = api.update_check()
+    assert result["enabled"] is False
+    assert result["status"] == "not_configured"
+    assert result["available"] is False
+    assert result["current_version"]

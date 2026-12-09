@@ -21,6 +21,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     name="PROVENYXIS",
+    icon=str(project / "frontend" / "provenyxis.ico"),
     debug=False,
     strip=False,
     upx=False,

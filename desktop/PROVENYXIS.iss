@@ -12,6 +12,7 @@ AppName=PROVENYXIS
 AppVersion={#MyAppVersion}
 AppVerName=PROVENYXIS {#MyAppVersion}
 AppPublisher=PROVENYXIS
+SetupIconFile=..\frontend\provenyxis.ico
 DefaultDirName={autopf}\PROVENYXIS
 DefaultGroupName=PROVENYXIS
 DisableProgramGroupPage=yes

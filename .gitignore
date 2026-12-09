@@ -19,5 +19,6 @@ data/synthetic/stress/
 *.sqlite3-wal
 *.sqlite3-shm
 .env
+frontend/build-info.json
 .model-cache/
 _disposable-aegis/

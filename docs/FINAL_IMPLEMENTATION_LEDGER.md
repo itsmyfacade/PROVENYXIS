@@ -1,6 +1,6 @@
 # PROVENYXIS Final Implementation Ledger
 
-Canonical ledger for Final Implementation Phase, Execution 04 of 05. Statuses are evidence-based and distinguish local validation, public deployment validation, CI execution, research execution, and external blockers.
+Canonical ledger for Final Implementation Phase maintenance work. Statuses are evidence-based and distinguish local validation, public deployment validation, CI execution, research execution, and external blockers.
 
 | ID | Scope | Requirement | Implementation | Status | Acceptance command / evidence | Remaining action |
 |---|---|---|---|---|---|---|
@@ -48,6 +48,14 @@ Canonical ledger for Final Implementation Phase, Execution 04 of 05. Statuses ar
 | CLEAN-02 | 04 | Model-dependent clean-checkout acceptance | `tests/test_rerank.py`, `src/atlas/model_config.py` | VERIFIED | Disposable clean source checkout, explicit project interpreter, `ATLAS_MODEL_CACHE`, `HF_HUB_OFFLINE=1`, and `TRANSFORMERS_OFFLINE=1`: `pytest -q tests/test_rerank.py` → 1 passed; cross-encoder snapshot `233902d25c440f23af6f7d6e94d2946bac0bee0a` used | Keep cache provisioning instructions with future clean-checkout runs |
 | REL-03 | 04 | Public release synchronization | Render/GitHub | PARTIAL | Git push succeeded; Render latest build identity pending | Reauthorize Render/GitHub connector or use dashboard |
 | AUD-01 | 05 | Independent final audit | This ledger and acceptance artifacts | VERIFIED | Execution 05 independent pass: source, release metadata, workflows, local gates, seeded browser/security/theme/accessibility, Docker restart, model clean checkout, public deployment and protected-repository boundary reviewed | None for this audit pass |
+| UPD-01 | maintenance | Manifest-driven release discovery and safe staging | `src/atlas/updater.py`, `scripts/generate_update_manifest.py` | VERIFIED | `pytest -q tests/test_updater.py` → 12 passed; manifest validation, channel selection, Ed25519 fixture verification, atomic staging, size/hash failure cleanup, expiry, downgrade and preference persistence covered | Production feed and platform signing remain external release prerequisites |
+| UPD-02 | maintenance | Operator-safe checksum verification | `scripts/Verify-ProvenyxisRelease.ps1`, `scripts/verify_release_artifact.py`, `docs/UPDATES_AND_RELEASES.md` | VERIFIED | Founder-supplied preview.15 installer sidecar matched SHA-256 `04591e7eee8595ef9c177f89faca31bfc2d25690416c1364228a8b9e988539dd`; PowerShell and Python helpers are literal-path based | None |
+| UPD-03 | maintenance | Software Updates settings and public-demo boundary | `frontend/index.html`, `frontend/app.js`, `src/atlas/api.py` | VERIFIED | Seeded loopback browser acceptance verified System view controls, disabled public-feed response, preview-channel persistence and screenshot; API regression covers route | Hosted feed remains intentionally unconfigured |
+| BRAND-01 | maintenance | Canonical mark reuse for native packaging | `frontend/provenyxis-mark.svg`, `scripts/build_brand_assets.py`, `frontend/provenyxis.ico`, `desktop/PROVENYXIS.spec`, `desktop/PROVENYXIS.iss` | IMPLEMENTED_UNVERIFIED | Asset generator executed locally; ICO and PNG outputs produced from existing SVG geometry | Rebuild packaged executable and inspect icon in a native Windows session |
+| DESK-04 | maintenance | Updated packaged executable includes updater/runtime changes | `desktop/PROVENYXIS.spec`, `dist/PROVENYXIS.exe` | VERIFIED | PyInstaller 6.22.3 rebuilt successfully; executable smoke mode reached `GET /health` on loopback with disposable workspace and was terminated cleanly | Native GUI/icon inspection remains separate |
+| UPD-04 | maintenance | Adversarial updater safety boundary | `src/atlas/updater.py`, `tests/test_updater.py` | VERIFIED | Focused suite covers invalid product/path, stable-preview isolation, signature/key mismatch, expiry, downgrade, wrong target, size/hash mismatch, cancellation cleanup and concurrent staging lock | Native installer failure/restart behavior remains host-specific |
+| UPD-05 | maintenance | Controlled signed transition fixture | `scripts/sign_update_manifest.py`, `tests/test_updater.py` | VERIFIED | Ephemeral external Ed25519 fixture signed a `0.1.0-preview.16` manifest; signature verified, artifact staged from a newer version, workspace marker preserved; no key entered repository | This is controlled updater acceptance, not production signing or installer upgrade acceptance |
+| REL-06 | maintenance | Versioned build identity for packaged release | `src/atlas/build_identity.py`, `.github/workflows/desktop-release.yml`, `tests/test_api.py` | IMPLEMENTED_UNVERIFIED | Local build-identity regression passes; workflow writes tag/commit/timestamp metadata and validates `0.1.0-preview.N` tags | Verify in hosted CI and packaged preview.16 artifact |
 
 ## Execution 04 checkpoint
 
@@ -66,7 +74,7 @@ Canonical ledger for Final Implementation Phase, Execution 04 of 05. Statuses ar
 - Independent Docker rerun passed: isolated build, health, real upload/retrieval, restart persistence, and teardown. The prior isolated backup/restore evidence remains valid and was not overwritten.
 - Independent disposable clean-checkout model acceptance passed with the approved local cache provision. The cached model directory and snapshot revision agree with the upstream `cross-encoder/ms-marco-MiniLM-L6-v2` configuration; its upstream config intentionally contains `_name_or_path` `cross-encoder/ms-marco-MiniLM-L-12-v2`.
 - Native Windows GUI acceptance was attempted through the available desktop automation helper, but the helper failed to start with `The directory name is invalid (os error 267)`. No GUI pass is claimed; the requirement remains `IMPLEMENTED_UNVERIFIED`.
-- Final ledger count after this audit: 44 requirements — 34 VERIFIED, 2 IMPLEMENTED_UNVERIFIED, 6 PARTIAL, 2 BLOCKED_EXTERNAL, 0 NOT_STARTED, 0 FAILED.
+- Maintenance ledger update: 52 requirements — 40 VERIFIED, 4 IMPLEMENTED_UNVERIFIED, 6 PARTIAL, 2 BLOCKED_EXTERNAL, 0 NOT_STARTED, 0 FAILED. The prior 44-row audit checkpoint is preserved above as historical evidence.
 
 ## Execution 01 checkpoint
 
