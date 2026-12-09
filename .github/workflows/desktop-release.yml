@@ -21,7 +21,7 @@ jobs:
       - run: pyinstaller --noconfirm --clean desktop/ATLAS.spec
       - shell: pwsh
         run: |
-          Compress-Archive -Path dist/ATLAS -DestinationPath ATLAS-${{ github.ref_name }}-windows-x64-portable.zip
+          Compress-Archive -Path dist/ATLAS.exe -DestinationPath ATLAS-${{ github.ref_name }}-windows-x64-portable.zip
           Get-FileHash ATLAS-${{ github.ref_name }}-windows-x64-portable.zip -Algorithm SHA256 | Out-File ATLAS-${{ github.ref_name }}-windows-x64-portable.zip.sha256
       - uses: actions/upload-artifact@v4
         with:
@@ -47,7 +47,26 @@ jobs:
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -e ".[documents,desktop]"
       - run: pyinstaller --noconfirm --clean desktop/ATLAS.spec
-      - run: ditto -c -k --sequesterRsrc --keepParent dist/ATLAS ATLAS-${{ github.ref_name }}-macos-${{ matrix.arch }}.zip
+      - name: Assemble unsigned app bundle
+        run: |
+          mkdir -p dist/ATLAS.app/Contents/MacOS dist/ATLAS.app/Contents/Resources
+          cp dist/ATLAS dist/ATLAS.app/Contents/MacOS/ATLAS
+          cp -R frontend dist/ATLAS.app/Contents/Resources/frontend
+          cat > dist/ATLAS.app/Contents/Info.plist <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+          <key>CFBundleDisplayName</key><string>ATLAS</string>
+          <key>CFBundleExecutable</key><string>ATLAS</string>
+          <key>CFBundleIdentifier</key><string>com.itsmyfacade.atlas</string>
+          <key>CFBundleName</key><string>ATLAS</string>
+          <key>CFBundlePackageType</key><string>APPL</string>
+          <key>CFBundleShortVersionString</key><string>${{ github.ref_name }}</string>
+          <key>LSMinimumSystemVersion</key><string>12.0</string>
+          </dict></plist>
+          PLIST
+          chmod +x dist/ATLAS.app/Contents/MacOS/ATLAS
+      - run: ditto -c -k --sequesterRsrc --keepParent dist/ATLAS.app ATLAS-${{ github.ref_name }}-macos-${{ matrix.arch }}.zip
       - run: shasum -a 256 ATLAS-${{ github.ref_name }}-macos-${{ matrix.arch }}.zip > ATLAS-${{ github.ref_name }}-macos-${{ matrix.arch }}.zip.sha256
       - uses: actions/upload-artifact@v4
         with:
