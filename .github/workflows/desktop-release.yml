@@ -267,8 +267,8 @@ jobs:
         with:
           name: provenyxis-macos-${{ matrix.arch }}
           path: |
-            PROVENYXIS-${VERSION}-macos-${{ matrix.arch }}.zip
-            PROVENYXIS-${VERSION}-macos-${{ matrix.arch }}.zip.sha256
+            PROVENYXIS-*-macos-${{ matrix.arch }}.zip
+            PROVENYXIS-*-macos-${{ matrix.arch }}.zip.sha256
 
   release:
     if: always() && startsWith(github.ref, 'refs/tags/v') && needs.windows.result == 'success' && needs.macos.result == 'success'
