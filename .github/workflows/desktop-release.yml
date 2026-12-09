@@ -121,7 +121,7 @@ jobs:
     strategy:
       matrix:
         include:
-          - runner: macos-14
+          - runner: macos-15
             arch: arm64
     runs-on: ${{ matrix.runner }}
     steps:
@@ -137,14 +137,12 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           case "$version" in 0.1.0-preview.[0-9]*) ;; *) echo "Unsupported version: $version"; exit 1;; esac
           python -c 'import json,os,datetime; print(json.dumps({"product":"PROVENYXIS","version":os.environ["GITHUB_REF_NAME"][1:],"commit":os.environ["GITHUB_SHA"],"build_id":os.environ["GITHUB_RUN_ID"],"build_timestamp":datetime.datetime.now(datetime.UTC).isoformat()}))' > frontend/build-info.json
-      - run: pyinstaller --noconfirm --clean desktop/PROVENYXIS.spec
-      - name: Normalize macOS version
-        shell: bash
-        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
-      - name: Build canonical macOS iconset
+      - name: Normalize macOS version and build canonical iconset
         shell: bash
         run: |
           set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           mkdir -p frontend/provenyxis.iconset
           sips -z 16 16 frontend/provenyxis-mark-32.png --out frontend/provenyxis.iconset/icon_16x16.png >/dev/null
           sips -z 32 32 frontend/provenyxis-mark-32.png --out frontend/provenyxis.iconset/icon_16x16@2x.png >/dev/null
@@ -153,28 +151,20 @@ jobs:
           sips -z 128 128 frontend/provenyxis-mark-128.png --out frontend/provenyxis.iconset/icon_128x128.png >/dev/null
           sips -z 256 256 frontend/provenyxis-mark-256.png --out frontend/provenyxis.iconset/icon_128x128@2x.png >/dev/null
           iconutil -c icns frontend/provenyxis.iconset -o frontend/provenyxis.icns
-      - name: Assemble unsigned app bundle
+      - name: Build native macOS BUNDLE
+        run: pyinstaller --noconfirm --clean desktop/PROVENYXIS.spec
+      - name: Validate native app bundle
+        shell: bash
         run: |
-          mkdir -p dist/PROVENYXIS.app/Contents/MacOS dist/PROVENYXIS.app/Contents/Resources
-          cp dist/PROVENYXIS dist/PROVENYXIS.app/Contents/MacOS/PROVENYXIS
-          cp -R frontend dist/PROVENYXIS.app/Contents/Resources/frontend
-          cp frontend/provenyxis.icns dist/PROVENYXIS.app/Contents/Resources/provenyxis.icns
-          cat > dist/PROVENYXIS.app/Contents/Info.plist <<PLIST
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0"><dict>
-          <key>CFBundleDisplayName</key><string>PROVENYXIS</string>
-          <key>CFBundleExecutable</key><string>PROVENYXIS</string>
-          <key>CFBundleIdentifier</key><string>com.itsmyfacade.provenyxis</string>
-          <key>CFBundleName</key><string>PROVENYXIS</string>
-          <key>CFBundlePackageType</key><string>APPL</string>
-          <key>CFBundleIconFile</key><string>provenyxis</string>
-          <key>CFBundleShortVersionString</key><string>${VERSION}</string>
-          <key>CFBundleVersion</key><string>${VERSION}</string>
-          <key>LSMinimumSystemVersion</key><string>12.0</string>
-          </dict></plist>
-          PLIST
-          chmod +x dist/PROVENYXIS.app/Contents/MacOS/PROVENYXIS
+          set -euo pipefail
+          test -d dist/PROVENYXIS.app
+          plutil -lint dist/PROVENYXIS.app/Contents/Info.plist
+          plutil -extract CFBundleShortVersionString raw -o - dist/PROVENYXIS.app/Contents/Info.plist
+          plutil -extract CFBundleVersion raw -o - dist/PROVENYXIS.app/Contents/Info.plist
+          plutil -extract ProvenyxisReleaseVersion raw -o - dist/PROVENYXIS.app/Contents/Info.plist
+          test -f dist/PROVENYXIS.app/Contents/Resources/provenyxis.icns
+          file dist/PROVENYXIS.app/Contents/MacOS/PROVENYXIS
+          otool -hv dist/PROVENYXIS.app/Contents/MacOS/PROVENYXIS
       - name: Smoke-test macOS executable
         shell: bash
         run: |
