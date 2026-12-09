@@ -41,11 +41,12 @@ def _seed_sample_workspace(store) -> None:
 
 def main() -> None:
     root = _resource_root()
-    workspace = _workspace()
+    workspace: Path | None = None
     server = None
     thread = None
     thread_errors: list[BaseException] = []
     try:
+        workspace = _workspace()
         os.environ.setdefault("ATLAS_DB_PATH", str(workspace / "provenyxis.sqlite3"))
         os.environ.setdefault("ATLAS_FRONTEND_DIR", str(root / "frontend"))
         from uvicorn import Config, Server
@@ -98,7 +99,11 @@ def main() -> None:
         webview.create_window("PROVENYXIS", f"http://127.0.0.1:{port}/ui", width=1440, height=960, min_size=(1024, 700))
         webview.start()
     except BaseException as exc:
-        (workspace / "startup-error.log").write_text(f"{type(exc).__name__}: {exc}\n", encoding="utf-8")
+        diagnostics_dir = workspace or (Path(os.getenv("TEMP", ".")) / "provenyxis-diagnostics")
+        diagnostics_dir.mkdir(parents=True, exist_ok=True)
+        (diagnostics_dir / "startup-error.log").write_text(
+            f"{type(exc).__name__}: {exc}\n", encoding="utf-8"
+        )
         raise
     finally:
         if server is not None:
