@@ -12,9 +12,10 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).parents[1]
-BG = "#121b2b"
-WORD = "#7dd3fc"
-LINK = "#38bdf8"
+BG = "#111713"
+EDGE = "#86A58C"
+HIGHLIGHT = "#C4E86B"
+IVORY = "#F5F3EE"
 
 
 def render(size: int) -> Image.Image:
@@ -23,15 +24,16 @@ def render(size: int) -> Image.Image:
     draw = ImageDraw.Draw(image)
     rounded = int(24 * scale)
     draw.rounded_rectangle((0, 0, size - 1, size - 1), radius=rounded, fill=BG)
-    # The same letterform, nodes and connector geometry as frontend/provenyxis-mark.svg.
-    points = [(24, 27), (46, 27), (63, 32), (69, 42), (65, 51), (54, 57), (36, 57), (36, 69), (24, 69)]
-    points = [(round(x * scale), round(y * scale)) for x, y in points]
-    draw.polygon(points, fill=WORD)
-    draw.rectangle((round(36 * scale), round(37 * scale), round(46 * scale), round(47 * scale)), fill=BG)
-    draw.ellipse((round(65 * scale), round(20 * scale), round(79 * scale), round(34 * scale)), fill=LINK)
-    draw.ellipse((round(65 * scale), round(62 * scale), round(79 * scale), round(76 * scale)), fill=LINK)
-    draw.line((round(62 * scale), round(34 * scale), round(72 * scale), round(27 * scale)), fill=LINK, width=max(1, round(4 * scale)))
-    draw.line((round(62 * scale), round(55 * scale), round(72 * scale), round(69 * scale)), fill=LINK, width=max(1, round(4 * scale)))
+    def p(x: float, y: float) -> tuple[int, int]:
+        return round(x * scale), round(y * scale)
+    edge = max(1, round(5 * scale))
+    highlight = max(1, round(4 * scale))
+    draw.line([p(20, 29), p(48, 16), p(76, 29), p(48, 43), p(20, 29)], fill=EDGE, width=edge, joint="curve")
+    draw.line([p(20, 29), p(20, 60), p(48, 80), p(48, 43)], fill=EDGE, width=edge, joint="curve")
+    draw.line([p(76, 29), p(76, 60), p(48, 80)], fill=EDGE, width=edge, joint="curve")
+    draw.line([p(31, 34), p(48, 42), p(65, 34)], fill=HIGHLIGHT, width=highlight, joint="curve")
+    draw.line([p(31, 49), p(48, 58), p(65, 49)], fill=HIGHLIGHT, width=highlight, joint="curve")
+    draw.ellipse((p(44.5, 38.5), p(51.5, 45.5)), fill=IVORY)
     return image
 
 

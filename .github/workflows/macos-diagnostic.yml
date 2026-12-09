@@ -1,0 +1,36 @@
+name: macOS runner diagnostic
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  runner:
+    runs-on: macos-14
+    timeout-minutes: 10
+    steps:
+      - name: Confirm runner execution
+        shell: bash
+        run: |
+          set -euo pipefail
+          sw_vers
+          uname -a
+          uname -m
+          python3 --version
+          xcode-select -p
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Confirm packaging prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          python -m pip install pyinstaller
+          pyinstaller --version
+          test -f desktop/PROVENYXIS.spec

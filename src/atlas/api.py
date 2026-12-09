@@ -102,11 +102,13 @@ def build_info():
 @app.get("/v1/updates/check")
 def update_check():
     """Check an operator-configured HTTPS manifest; the public demo is disabled."""
+    identity = build_identity(app.version or "unknown")
     feed_url = os.getenv("PROVENYXIS_UPDATE_MANIFEST_URL", "").strip()
     if not feed_url:
-        return {"enabled": False, "status": "not_configured", "available": False, "current_version": os.getenv("PROVENYXIS_VERSION", app.version or "unknown")}
-    channel = os.getenv("PROVENYXIS_UPDATE_CHANNEL", "stable")
-    current = os.getenv("PROVENYXIS_VERSION", app.version or "0.0.0")
+        return {"enabled": False, "status": "not_configured", "available": False, "current_version": identity["version"], "channel": "preview" if "-preview." in identity["version"] else "stable"}
+    configured_channel = os.getenv("PROVENYXIS_UPDATE_CHANNEL", "").strip().lower()
+    channel = configured_channel or ("preview" if "-preview." in identity["version"] else "stable")
+    current = identity["version"]
     try:
         manifest = fetch_manifest(feed_url)
         trusted_key_id = os.getenv("PROVENYXIS_UPDATE_TRUSTED_KEY_ID", "").strip()

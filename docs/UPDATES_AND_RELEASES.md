@@ -14,6 +14,14 @@ automatic installation is enabled.
 
 The public demo has no update feed configured and remains read-only.
 
+New preview builds default to the Preview channel on first launch. Stable
+builds default to Stable. A user-selected channel is persisted locally and
+always wins over the release-derived default.
+
+Preview.17 also refreshes the provenance mark family: the canonical green
+prism is `frontend/provenyxis-mark.svg`; the three alternatives are retained
+as `frontend/provenyxis-concept-01.svg` through `03.svg` for review.
+
 ## Manifest fields
 
 `product`, `version`, `channel`, `platform`, `architecture`,

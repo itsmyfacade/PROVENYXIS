@@ -23,7 +23,18 @@ def build_identity(default_version: str = "0.1.0") -> dict[str, str]:
         packaged = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         packaged = {}
+    explicit = {
+        "version": "PROVENYXIS_VERSION",
+        "commit": "RENDER_GIT_COMMIT" if os.getenv("RENDER_GIT_COMMIT") else "PROVENYXIS_COMMIT",
+        "build_id": "PROVENYXIS_BUILD_ID",
+        "build_timestamp": "PROVENYXIS_BUILD_TIMESTAMP",
+    }
     for key in values:
-        if key not in os.environ and packaged.get(key):
+        if key == "product":
+            continue
+        if packaged.get(key):
             values[key] = str(packaged[key])
+        env_key = explicit.get(key)
+        if env_key and os.getenv(env_key):
+            values[key] = os.environ[env_key]
     return values

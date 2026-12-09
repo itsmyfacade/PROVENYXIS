@@ -1,9 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="title desc">
-  <title id="title">PROVENYXIS mark</title>
-  <desc id="desc">A cool blue evidence-link mark formed from three connected points.</desc>
-  <rect width="96" height="96" rx="24" fill="#121b2b"/>
-  <path d="M24 27h22c10 0 17 6 17 15s-7 15-17 15H36v12H24V27Zm12 10v10h10c3 0 5-2 5-5s-2-5-5-5H36Z" fill="#7dd3fc"/>
-  <circle cx="72" cy="27" r="7" fill="#38bdf8"/>
-  <circle cx="72" cy="69" r="7" fill="#38bdf8"/>
-  <path d="M62 34 72 27m-10 28 10 14" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="title desc"><title id="title">PROVENYXIS mark</title><desc id="desc">A precise layered evidence prism with connected verification paths.</desc><rect width="96" height="96" rx="22" fill="#111713"/><path d="M20 29 48 16l28 13-28 14zM20 29v31l28 20V43zM76 29v31L48 80V43z" fill="none" stroke="#86A58C" stroke-width="5" stroke-linejoin="round"/><path d="M31 34 48 42l17-8M31 49l17 9 17-9" fill="none" stroke="#C4E86B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="48" cy="42" r="3.5" fill="#F5F3EE"/></svg>
