@@ -59,7 +59,10 @@ def main() -> None:
         # the invalid app_dir keyword that caused the Windows preview crash.
         from atlas.api import app
 
-        config = Config(app, host="127.0.0.1", port=port, log_level="warning")
+        # Frozen applications do not ship uvicorn's external logging
+        # configuration module. Disable that lookup and keep the embedded
+        # server quiet unless startup diagnostics are explicitly requested.
+        config = Config(app, host="127.0.0.1", port=port, log_config=None, log_level="warning")
         server = Server(config)
         thread = threading.Thread(target=server.run, daemon=True)
         thread.start()
