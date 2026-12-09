@@ -1,0 +1,71 @@
+name: atlas-desktop-release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install -e ".[documents,desktop]"
+      - run: pyinstaller --noconfirm --clean desktop/ATLAS.spec
+      - shell: pwsh
+        run: |
+          Compress-Archive -Path dist/ATLAS -DestinationPath ATLAS-${{ github.ref_name }}-windows-x64-portable.zip
+          Get-FileHash ATLAS-${{ github.ref_name }}-windows-x64-portable.zip -Algorithm SHA256 | Out-File ATLAS-${{ github.ref_name }}-windows-x64-portable.zip.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atlas-windows-x64
+          path: |
+            ATLAS-${{ github.ref_name }}-windows-x64-portable.zip
+            ATLAS-${{ github.ref_name }}-windows-x64-portable.zip.sha256
+
+  macos:
+    strategy:
+      matrix:
+        include:
+          - runner: macos-14
+            arch: arm64
+          - runner: macos-13
+            arch: x64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install -e ".[documents,desktop]"
+      - run: pyinstaller --noconfirm --clean desktop/ATLAS.spec
+      - run: ditto -c -k --sequesterRsrc --keepParent dist/ATLAS ATLAS-${{ github.ref_name }}-macos-${{ matrix.arch }}.zip
+      - run: shasum -a 256 ATLAS-${{ github.ref_name }}-macos-${{ matrix.arch }}.zip > ATLAS-${{ github.ref_name }}-macos-${{ matrix.arch }}.zip.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atlas-macos-${{ matrix.arch }}
+          path: |
+            ATLAS-${{ github.ref_name }}-macos-${{ matrix.arch }}.zip
+            ATLAS-${{ github.ref_name }}-macos-${{ matrix.arch }}.zip.sha256
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - uses: softprops/action-gh-release@v2
+        with:
+          prerelease: true
+          generate_release_notes: true
+          files: artifacts/**/*

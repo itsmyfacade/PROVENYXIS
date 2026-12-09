@@ -161,7 +161,8 @@ def retrieve(request: RetrievalRequest, http_request: Request):
 
 @app.get("/ui")
 def ui():
-    return FileResponse(Path(__file__).parents[2] / "frontend" / "index.html")
+    frontend_dir = Path(os.getenv("ATLAS_FRONTEND_DIR", str(Path(__file__).parents[2] / "frontend")))
+    return FileResponse(frontend_dir / "index.html")
 
 
 @app.get("/v1/documents")
