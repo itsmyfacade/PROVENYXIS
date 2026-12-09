@@ -1,4 +1,4 @@
-"""Native desktop shell for the local ATLAS workbench."""
+"""Native desktop shell for the local PROVENYXIS workbench."""
 
 from __future__ import annotations
 
@@ -9,7 +9,6 @@ import threading
 import time
 from pathlib import Path
 
-import webview
 from uvicorn import Config, Server
 
 from atlas.ingest import ingest_bytes
@@ -27,17 +26,17 @@ def _resource_root() -> Path:
 
 
 def _workspace() -> Path:
-    path = Path(os.getenv("ATLAS_WORKSPACE", Path.home() / ".atlas" / "workspace"))
+    path = Path(os.getenv("PROVENYXIS_WORKSPACE", Path.home() / ".provenyxis" / "workspace"))
     path.mkdir(parents=True, exist_ok=True)
     return path
 
 
-def _seed(store: AtlasStore) -> None:
+def _seed_sample_workspace(store: AtlasStore) -> None:
     if store.list_documents():
         return
     fixtures = (
-        ("desktop_budget.txt", b"Project Northstar budget is 120000 USD. Actual spend is 105000 USD. Forecast is 118000 USD.", "finance"),
-        ("desktop_agreement.md", b"# Vendor Agreement\nRenewal date: 2030-06-30. Notice period: 60 days before renewal.\n", "legal"),
+        ("sample_budget.txt", b"Project Northstar budget is 120000 USD. Actual spend is 105000 USD. Forecast is 118000 USD.", "finance"),
+        ("sample_agreement.md", b"# Vendor Agreement\nRenewal date: 2030-06-30. Notice period: 60 days before renewal.\n", "legal"),
     )
     for filename, payload, department in fixtures:
         ingest_bytes(store, filename, payload, department, "northstar", "synthetic-demo", "public")
@@ -46,12 +45,19 @@ def _seed(store: AtlasStore) -> None:
 def main() -> None:
     root = _resource_root()
     workspace = _workspace()
-    os.environ.setdefault("ATLAS_DB_PATH", str(workspace / "atlas.sqlite3"))
+    os.environ.setdefault("ATLAS_DB_PATH", str(workspace / "provenyxis.sqlite3"))
     os.environ.setdefault("ATLAS_FRONTEND_DIR", str(root / "frontend"))
     store = AtlasStore(os.environ["ATLAS_DB_PATH"])
-    _seed(store)
-    port = _free_port()
-    config = Config("atlas.api:app", host="127.0.0.1", port=port, app_dir=str(root / "src"), log_level="warning")
+    if os.getenv("PROVENYXIS_SAMPLE_WORKSPACE", "0") == "1":
+        _seed_sample_workspace(store)
+    port = int(os.getenv("PROVENYXIS_SMOKE_PORT", "0")) or _free_port()
+    # Import after environment setup so the packaged process uses its workspace
+    # database and bundled frontend. Passing the app object avoids uvicorn's
+    # string-import configuration and the invalid app_dir keyword that caused
+    # the Windows preview crash.
+    from atlas.api import app
+
+    config = Config(app, host="127.0.0.1", port=port, log_level="warning")
     server = Server(config)
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
@@ -59,9 +65,18 @@ def main() -> None:
     while not server.started and time.time() < deadline:
         time.sleep(0.05)
     if not server.started:
-        raise RuntimeError("ATLAS local backend did not become ready")
+        raise RuntimeError("PROVENYXIS local backend did not become ready")
     try:
-        webview.create_window("ATLAS", f"http://127.0.0.1:{port}/ui", width=1440, height=960, min_size=(1024, 700))
+        if os.getenv("PROVENYXIS_SMOKE_ONLY", "0") == "1":
+            from urllib.request import urlopen
+
+            with urlopen(f"http://127.0.0.1:{port}/health", timeout=5) as response:
+                if response.status != 200:
+                    raise RuntimeError(f"health check returned HTTP {response.status}")
+            return
+        import webview
+
+        webview.create_window("PROVENYXIS", f"http://127.0.0.1:{port}/ui", width=1440, height=960, min_size=(1024, 700))
         webview.start()
     finally:
         server.should_exit = True

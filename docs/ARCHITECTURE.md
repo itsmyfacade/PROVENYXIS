@@ -1,4 +1,8 @@
-# ATLAS Architecture
+# PROVENYXIS Architecture
+
+PROVENYXIS is the current product name. The internal `atlas` Python package,
+API paths and environment variables remain compatibility identifiers until a
+versioned migration proves persisted-workspace and AEGIS compatibility.
 
 Browser -> FastAPI -> ingestion/retrieval services -> SQLite provenance store.
 

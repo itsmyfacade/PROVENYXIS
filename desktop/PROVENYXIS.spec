@@ -20,7 +20,7 @@ exe = EXE(
     a.scripts,
     a.binaries,
     a.datas,
-    name="ATLAS",
+    name="PROVENYXIS",
     debug=False,
     strip=False,
     upx=False,

@@ -1,8 +1,8 @@
 services:
   - type: web
-    name: atlas-public-demo
+    name: provenyxis-public-demo
     runtime: docker
-    repo: https://github.com/itsmyfacade/AEGIS-ATLAS.git
+    repo: https://github.com/itsmyfacade/PROVENYXIS.git
     branch: main
     plan: free
     region: ohio

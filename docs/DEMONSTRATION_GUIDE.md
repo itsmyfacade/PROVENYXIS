@@ -1,4 +1,4 @@
-# ATLAS / AEGIS product demonstration guide
+# PROVENYXIS / AEGIS product demonstration guide
 
 This is an independent synthetic product demonstration using fictional enterprise data.
 

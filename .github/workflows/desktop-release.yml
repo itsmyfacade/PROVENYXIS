@@ -18,17 +18,34 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -e ".[documents,desktop]"
-      - run: pyinstaller --noconfirm --clean desktop/ATLAS.spec
+      - run: pyinstaller --noconfirm --clean desktop/PROVENYXIS.spec
+      - name: Smoke-test packaged executable
+        shell: pwsh
+        run: |
+          $env:PROVENYXIS_SMOKE_ONLY = "1"
+          $env:PROVENYXIS_SMOKE_PORT = "18100"
+          $env:PROVENYXIS_WORKSPACE = "$env:RUNNER_TEMP\provenyxis-workspace"
+          $process = Start-Process -FilePath "dist/PROVENYXIS.exe" -PassThru
+          try {
+            $ready = $false
+            1..30 | ForEach-Object {
+              if (-not $ready) {
+                try { $response = Invoke-WebRequest -UseBasicParsing http://127.0.0.1:18100/health -TimeoutSec 2; if ($response.StatusCode -eq 200) { $ready = $true } } catch {}
+                Start-Sleep -Milliseconds 500
+              }
+            }
+            if (-not $ready) { throw "Packaged PROVENYXIS executable did not become ready" }
+          } finally { if (-not $process.HasExited) { Stop-Process -Id $process.Id -Force } }
       - shell: pwsh
         run: |
-          Compress-Archive -Path dist/ATLAS.exe -DestinationPath ATLAS-${{ github.ref_name }}-windows-x64-portable.zip
-          Get-FileHash ATLAS-${{ github.ref_name }}-windows-x64-portable.zip -Algorithm SHA256 | Out-File ATLAS-${{ github.ref_name }}-windows-x64-portable.zip.sha256
+          Compress-Archive -Path dist/PROVENYXIS.exe -DestinationPath PROVENYXIS-${{ github.ref_name }}-windows-x64-portable.zip
+          Get-FileHash PROVENYXIS-${{ github.ref_name }}-windows-x64-portable.zip -Algorithm SHA256 | Out-File PROVENYXIS-${{ github.ref_name }}-windows-x64-portable.zip.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: atlas-windows-x64
+          name: provenyxis-windows-x64
           path: |
-            ATLAS-${{ github.ref_name }}-windows-x64-portable.zip
-            ATLAS-${{ github.ref_name }}-windows-x64-portable.zip.sha256
+            PROVENYXIS-${{ github.ref_name }}-windows-x64-portable.zip
+            PROVENYXIS-${{ github.ref_name }}-windows-x64-portable.zip.sha256
 
   macos:
     strategy:
@@ -44,34 +61,34 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -e ".[documents,desktop]"
-      - run: pyinstaller --noconfirm --clean desktop/ATLAS.spec
+      - run: pyinstaller --noconfirm --clean desktop/PROVENYXIS.spec
       - name: Assemble unsigned app bundle
         run: |
-          mkdir -p dist/ATLAS.app/Contents/MacOS dist/ATLAS.app/Contents/Resources
-          cp dist/ATLAS dist/ATLAS.app/Contents/MacOS/ATLAS
-          cp -R frontend dist/ATLAS.app/Contents/Resources/frontend
-          cat > dist/ATLAS.app/Contents/Info.plist <<'PLIST'
+          mkdir -p dist/PROVENYXIS.app/Contents/MacOS dist/PROVENYXIS.app/Contents/Resources
+          cp dist/PROVENYXIS dist/PROVENYXIS.app/Contents/MacOS/PROVENYXIS
+          cp -R frontend dist/PROVENYXIS.app/Contents/Resources/frontend
+          cat > dist/PROVENYXIS.app/Contents/Info.plist <<'PLIST'
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0"><dict>
-          <key>CFBundleDisplayName</key><string>ATLAS</string>
-          <key>CFBundleExecutable</key><string>ATLAS</string>
-          <key>CFBundleIdentifier</key><string>com.itsmyfacade.atlas</string>
-          <key>CFBundleName</key><string>ATLAS</string>
+          <key>CFBundleDisplayName</key><string>PROVENYXIS</string>
+          <key>CFBundleExecutable</key><string>PROVENYXIS</string>
+          <key>CFBundleIdentifier</key><string>com.itsmyfacade.provenyxis</string>
+          <key>CFBundleName</key><string>PROVENYXIS</string>
           <key>CFBundlePackageType</key><string>APPL</string>
           <key>CFBundleShortVersionString</key><string>${{ github.ref_name }}</string>
           <key>LSMinimumSystemVersion</key><string>12.0</string>
           </dict></plist>
           PLIST
-          chmod +x dist/ATLAS.app/Contents/MacOS/ATLAS
-      - run: ditto -c -k --sequesterRsrc --keepParent dist/ATLAS.app ATLAS-${{ github.ref_name }}-macos-${{ matrix.arch }}.zip
-      - run: shasum -a 256 ATLAS-${{ github.ref_name }}-macos-${{ matrix.arch }}.zip > ATLAS-${{ github.ref_name }}-macos-${{ matrix.arch }}.zip.sha256
+          chmod +x dist/PROVENYXIS.app/Contents/MacOS/PROVENYXIS
+      - run: ditto -c -k --sequesterRsrc --keepParent dist/PROVENYXIS.app PROVENYXIS-${{ github.ref_name }}-macos-${{ matrix.arch }}.zip
+      - run: shasum -a 256 PROVENYXIS-${{ github.ref_name }}-macos-${{ matrix.arch }}.zip > PROVENYXIS-${{ github.ref_name }}-macos-${{ matrix.arch }}.zip.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: atlas-macos-${{ matrix.arch }}
+          name: provenyxis-macos-${{ matrix.arch }}
           path: |
-            ATLAS-${{ github.ref_name }}-macos-${{ matrix.arch }}.zip
-            ATLAS-${{ github.ref_name }}-macos-${{ matrix.arch }}.zip.sha256
+            PROVENYXIS-${{ github.ref_name }}-macos-${{ matrix.arch }}.zip
+            PROVENYXIS-${{ github.ref_name }}-macos-${{ matrix.arch }}.zip.sha256
 
   release:
     if: always() && startsWith(github.ref, 'refs/tags/v') && needs.windows.result == 'success'
@@ -81,7 +98,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
-          pattern: atlas-windows-x64
+          pattern: provenyxis-windows-x64
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:

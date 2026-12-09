@@ -18,7 +18,7 @@ def main() -> None:
         errors: list[str] = []
         page.on("console", lambda message: errors.append(message.text) if message.type == "error" else None)
         page.goto(f"{base_url}/ui", wait_until="networkidle")
-        assert page.title() == "ATLAS Enterprise Workbench"
+        assert page.title() == "PROVENYXIS · Evidence Workbench"
         assert page.locator("#overview-health").inner_text() == "ok"
         page.screenshot(path=str(output / "overview-desktop.png"), full_page=True)
         page.get_by_role("button", name="Document library").click()

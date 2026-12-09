@@ -1,14 +1,18 @@
-# ATLAS
+# PROVENYXIS
 
-## Enterprise Document Intelligence & Retrieval Engine
+## Enterprise Document Intelligence and Evidence Retrieval
 
-**From complex documents to traceable, actionable intelligence.**
+**From information to evidence.**
 
-ATLAS is an independent educational portfolio project for turning enterprise documents into searchable, provenance-preserving evidence. It is not affiliated with NBCUniversal, Universal Creative, or any employer, and it does not use proprietary employer material.
+PROVENYXIS is an independent educational portfolio project for turning enterprise documents into searchable, provenance-preserving evidence. It is not affiliated with NBCUniversal, Universal Creative, or any employer, and it does not use proprietary employer material.
+
+PROVENYXIS is the current product identity. Earlier ATLAS tags and internal
+`atlas.*` module, database, environment-variable and API identifiers remain as
+compatibility exceptions for existing workspaces and the AEGIS integration.
 
 ## Product overview
 
-Complex enterprise documents are difficult to search, validate, compare, version and use safely in downstream AI systems. ATLAS addresses that boundary with format-aware extraction, document/version metadata, durable processing records, source-linked chunks, authorization-aware retrieval and a typed HTTP API that downstream systems can consume.
+Complex enterprise documents are difficult to search, validate, compare, version and use safely in downstream AI systems. PROVENYXIS addresses that boundary with format-aware extraction, document/version metadata, durable processing records, source-linked chunks, authorization-aware retrieval and a typed HTTP API that downstream systems can consume.
 
 ATLAS supplies evidence. AEGIS remains responsible for investigation orchestration, operational analysis, synthesis and evidence verification. The integration boundary is `POST /v1/retrieve`; no original AEGIS source is modified in this repository.
 

@@ -16,7 +16,7 @@ from .retrieval import search
 from .semantic import SemanticEmbedder
 from .store import AtlasStore
 
-app = FastAPI(title="ATLAS Enterprise Document Intelligence API", version="0.1.0")
+app = FastAPI(title="PROVENYXIS Enterprise Document Intelligence API", version="0.1.0")
 store = AtlasStore(os.getenv("ATLAS_DB_PATH", "data/runtime/atlas.sqlite3"))
 _semantic_provider = None
 _reranker = None
@@ -68,7 +68,7 @@ class LegalComparisonRequest(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "service": "atlas"}
+    return {"status": "ok", "service": "provenyxis"}
 
 
 @app.get("/readiness")
@@ -163,6 +163,12 @@ def retrieve(request: RetrievalRequest, http_request: Request):
 def ui():
     frontend_dir = Path(os.getenv("ATLAS_FRONTEND_DIR", str(Path(__file__).parents[2] / "frontend")))
     return FileResponse(frontend_dir / "index.html")
+
+
+@app.get("/provenyxis-mark.svg")
+def brand_mark():
+    frontend_dir = Path(os.getenv("ATLAS_FRONTEND_DIR", str(Path(__file__).parents[2] / "frontend")))
+    return FileResponse(frontend_dir / "provenyxis-mark.svg", media_type="image/svg+xml")
 
 
 @app.get("/v1/documents")

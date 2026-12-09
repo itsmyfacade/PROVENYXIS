@@ -1,4 +1,4 @@
-# ATLAS Engineering Overview
+# PROVENYXIS Engineering Overview
 
 ## Three-sentence introduction
 ATLAS is an independent document-intelligence engine that preserves source provenance from ingestion through retrieval. It combines versioned document metadata, deterministic extraction, BM25, local dense vectors and reciprocal-rank fusion behind a typed API. It complements AEGIS by supplying ranked evidence while AEGIS owns investigation reasoning and final evidence verification.
