@@ -9,11 +9,6 @@ import threading
 import time
 from pathlib import Path
 
-from uvicorn import Config, Server
-
-from atlas.ingest import ingest_bytes
-from atlas.store import AtlasStore
-
 
 def _free_port() -> int:
     with socket.socket() as sock:
@@ -31,7 +26,9 @@ def _workspace() -> Path:
     return path
 
 
-def _seed_sample_workspace(store: AtlasStore) -> None:
+def _seed_sample_workspace(store) -> None:
+    from atlas.ingest import ingest_bytes
+
     if store.list_documents():
         return
     fixtures = (
@@ -47,9 +44,14 @@ def main() -> None:
     workspace = _workspace()
     server = None
     thread = None
+    thread_errors: list[BaseException] = []
     try:
         os.environ.setdefault("ATLAS_DB_PATH", str(workspace / "provenyxis.sqlite3"))
         os.environ.setdefault("ATLAS_FRONTEND_DIR", str(root / "frontend"))
+        from uvicorn import Config, Server
+
+        from atlas.store import AtlasStore
+
         store = AtlasStore(os.environ["ATLAS_DB_PATH"])
         if os.getenv("PROVENYXIS_SAMPLE_WORKSPACE", "0") == "1":
             _seed_sample_workspace(store)
@@ -64,12 +66,25 @@ def main() -> None:
         # server quiet unless startup diagnostics are explicitly requested.
         config = Config(app, host="127.0.0.1", port=port, log_config=None, log_level="warning")
         server = Server(config)
-        thread = threading.Thread(target=server.run, daemon=True)
+
+        def run_server() -> None:
+            try:
+                server.run()
+            except Exception as exc:  # noqa: BLE001 - preserve packaged startup diagnostics
+                thread_errors.append(exc)
+
+        thread = threading.Thread(target=run_server, daemon=True)
         thread.start()
         deadline = time.time() + 15
         while not server.started and time.time() < deadline:
+            if thread_errors:
+                raise RuntimeError(f"PROVENYXIS local backend failed: {thread_errors[0]}") from thread_errors[0]
+            if not thread.is_alive():
+                raise RuntimeError("PROVENYXIS local backend stopped before becoming ready")
             time.sleep(0.05)
         if not server.started:
+            if thread_errors:
+                raise RuntimeError(f"PROVENYXIS local backend failed: {thread_errors[0]}") from thread_errors[0]
             raise RuntimeError("PROVENYXIS local backend did not become ready")
         if os.getenv("PROVENYXIS_SMOKE_ONLY", "0") == "1":
             from urllib.request import urlopen
