@@ -45,9 +45,9 @@ Canonical ledger for Final Implementation Phase, Execution 04 of 05. Statuses ar
 | REL-03B | 04 | macOS application | `.github/workflows/desktop-release.yml` | BLOCKED_EXTERNAL | Run `48313183608`, macOS job `148335489749` cancelled before steps; job log request returned GitHub `404 BlobNotFound`, so no build-stage cause or artifact exists | Restore authorized macOS runner entitlement/scheduling and rerun |
 | REL-04 | 04 | Release supply-chain records | `scripts/generate_python_sbom.py`, `scripts/generate_third_party_notices.py` | PARTIAL | Hosted Windows job generated and uploaded CycloneDX-style SBOM and notices; downloaded artifact contained 111-package SBOM and notice inventory; native/model/legal review remains open | Complete distribution review and native-binary/model notices |
 | REL-05 | 04 | Docker full lifecycle | `Dockerfile`, `docker-compose.yml` | VERIFIED | Isolated project passed build/startup/health/readiness, real upload and BM25 retrieval, restart retrieval, volume backup, new-volume restore, restored retrieval, and clean teardown | None for tested local lifecycle |
-| CLEAN-02 | 04 | Model-dependent clean-checkout acceptance | `tests/test_rerank.py`, model setup documentation | NOT_STARTED | Historical disposable checkout had one skip because offline pretrained model assets were absent; no new provisioned clean checkout executed in this scope | Provision pinned cached model assets and rerun the test |
+| CLEAN-02 | 04 | Model-dependent clean-checkout acceptance | `tests/test_rerank.py`, `src/atlas/model_config.py` | VERIFIED | Disposable clean source checkout, explicit project interpreter, `ATLAS_MODEL_CACHE`, `HF_HUB_OFFLINE=1`, and `TRANSFORMERS_OFFLINE=1`: `pytest -q tests/test_rerank.py` → 1 passed; cross-encoder snapshot `233902d25c440f23af6f7d6e94d2946bac0bee0a` used | Keep cache provisioning instructions with future clean-checkout runs |
 | REL-03 | 04 | Public release synchronization | Render/GitHub | PARTIAL | Git push succeeded; Render latest build identity pending | Reauthorize Render/GitHub connector or use dashboard |
-| AUD-01 | 05 | Independent final audit | This ledger and acceptance artifacts | NOT_STARTED | Execution 01 only | Execute after remaining scopes |
+| AUD-01 | 05 | Independent final audit | This ledger and acceptance artifacts | VERIFIED | Execution 05 independent pass: source, release metadata, workflows, local gates, seeded browser/security/theme/accessibility, Docker restart, model clean checkout, public deployment and protected-repository boundary reviewed | None for this audit pass |
 
 ## Execution 04 checkpoint
 
@@ -59,6 +59,14 @@ Canonical ledger for Final Implementation Phase, Execution 04 of 05. Statuses ar
 - Local Docker full lifecycle passed with real upload/retrieval, restart retrieval, volume backup, new-volume restore, restored retrieval, and clean teardown.
 - Read-only external public check at `https://provenyxis-public-demo.onrender.com`: `/ui`, `/health`, `/readiness`, and `/build-info` returned successfully; `/build-info` reported commit `3e5c2106b1878d7acc36f0049db2939ade1adaa7`; a real BM25 request returned one authorized result whose source filename was `demo_budget.txt`.
 - The public GitHub release URL for the Windows-only prerelease is `https://github.com/itsmyfacade/PROVENYXIS/releases/tag/v0.1.0-preview.15`; macOS was intentionally not included because its job was cancelled before execution.
+
+## Execution 05 final audit checkpoint
+
+- Independent local gates passed: Ruff, compilation, 33 pytest tests, seeded browser acceptance, theme acceptance, adversarial security acceptance, and accessibility acceptance.
+- Independent Docker rerun passed: isolated build, health, real upload/retrieval, restart persistence, and teardown. The prior isolated backup/restore evidence remains valid and was not overwritten.
+- Independent disposable clean-checkout model acceptance passed with the approved local cache provision. The cached model directory and snapshot revision agree with the upstream `cross-encoder/ms-marco-MiniLM-L6-v2` configuration; its upstream config intentionally contains `_name_or_path` `cross-encoder/ms-marco-MiniLM-L-12-v2`.
+- Native Windows GUI acceptance was attempted through the available desktop automation helper, but the helper failed to start with `The directory name is invalid (os error 267)`. No GUI pass is claimed; the requirement remains `IMPLEMENTED_UNVERIFIED`.
+- Final ledger count after this audit: 44 requirements — 34 VERIFIED, 2 IMPLEMENTED_UNVERIFIED, 6 PARTIAL, 2 BLOCKED_EXTERNAL, 0 NOT_STARTED, 0 FAILED.
 
 ## Execution 01 checkpoint
 
