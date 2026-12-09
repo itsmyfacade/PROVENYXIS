@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: atlas-public-demo
+    runtime: docker
+    repo: https://github.com/itsmyfacade/AEGIS-ATLAS.git
+    branch: main
+    plan: free
+    region: ohio
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: ATLAS_PUBLIC_DEMO
+        value: "1"
+      - key: ATLAS_PUBLIC_DEMO_UPLOADS
+        value: "0"
+      - key: ATLAS_PUBLIC_RATE_LIMIT
+        value: "120"

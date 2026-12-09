@@ -7,6 +7,9 @@ services:
       - atlas-runtime:/app/data/runtime
     environment:
       ATLAS_API_KEY: ${ATLAS_API_KEY:-}
+      ATLAS_PUBLIC_DEMO: ${ATLAS_PUBLIC_DEMO:-0}
+      ATLAS_PUBLIC_DEMO_UPLOADS: ${ATLAS_PUBLIC_DEMO_UPLOADS:-0}
+      ATLAS_PUBLIC_RATE_LIMIT: ${ATLAS_PUBLIC_RATE_LIMIT:-120}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/health')"]
       interval: 10s

@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 from .auth import access_policy
@@ -19,6 +20,30 @@ app = FastAPI(title="ATLAS Enterprise Document Intelligence API", version="0.1.0
 store = AtlasStore(os.getenv("ATLAS_DB_PATH", "data/runtime/atlas.sqlite3"))
 _semantic_provider = None
 _reranker = None
+_public_demo = os.getenv("ATLAS_PUBLIC_DEMO", "0") == "1"
+_request_window: list[float] = []
+
+
+@app.middleware("http")
+async def public_demo_guard(request: Request, call_next):
+    """Keep the hosted synthetic demo read-only and bounded by default."""
+    if _public_demo:
+        now = time.monotonic()
+        _request_window[:] = [stamp for stamp in _request_window if now - stamp < 60]
+        if len(_request_window) >= int(os.getenv("ATLAS_PUBLIC_RATE_LIMIT", "120")):
+            return JSONResponse({"detail": "public demo rate limit exceeded"}, status_code=429)
+        _request_window.append(now)
+        if (
+            request.method in {"POST", "PUT", "PATCH", "DELETE"}
+            and request.url.path.startswith("/v1/documents")
+            and os.getenv("ATLAS_PUBLIC_DEMO_UPLOADS", "0") != "1"
+        ):
+            return JSONResponse({"detail": "public demo uploads are disabled"}, status_code=403)
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
 
 
 class RetrievalRequest(BaseModel):
