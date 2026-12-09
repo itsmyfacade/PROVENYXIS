@@ -39,6 +39,8 @@ jobs:
               if (Test-Path $diagnostics) { Get-Content $diagnostics }
             $fallbackDiagnostics = "$env:TEMP\provenyxis-diagnostics\startup-error.log"
             if (Test-Path $fallbackDiagnostics) { Get-Content $fallbackDiagnostics }
+            $startupMarker = "$env:TEMP\provenyxis-diagnostics\startup-marker.log"
+            if (Test-Path $startupMarker) { Get-Content $startupMarker }
             if ($process.HasExited) { Write-Output "Packaged process exit code: $($process.ExitCode)" }
               throw "Packaged PROVENYXIS executable did not become ready"
             }

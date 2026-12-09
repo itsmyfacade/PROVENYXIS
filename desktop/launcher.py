@@ -40,6 +40,12 @@ def _seed_sample_workspace(store) -> None:
 
 
 def main() -> None:
+    diagnostic_root = Path(os.getenv("TEMP", ".")) / "provenyxis-diagnostics"
+    diagnostic_root.mkdir(parents=True, exist_ok=True)
+    (diagnostic_root / "startup-marker.log").write_text(
+        f"main-entered smoke={os.getenv('PROVENYXIS_SMOKE_ONLY', '')!r} port={os.getenv('PROVENYXIS_SMOKE_PORT', '')!r}\n",
+        encoding="utf-8",
+    )
     root = _resource_root()
     workspace: Path | None = None
     server = None
@@ -99,7 +105,7 @@ def main() -> None:
         webview.create_window("PROVENYXIS", f"http://127.0.0.1:{port}/ui", width=1440, height=960, min_size=(1024, 700))
         webview.start()
     except BaseException as exc:
-        diagnostics_dir = workspace or (Path(os.getenv("TEMP", ".")) / "provenyxis-diagnostics")
+        diagnostics_dir = workspace or diagnostic_root
         diagnostics_dir.mkdir(parents=True, exist_ok=True)
         (diagnostics_dir / "startup-error.log").write_text(
             f"{type(exc).__name__}: {exc}\n", encoding="utf-8"
