@@ -10,6 +10,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 from .auth import access_policy
+from .business import finance_analysis, legal_analysis
 from .ingest import enqueue_bytes, ingest_bytes
 from .rerank import CrossEncoderReranker
 from .retrieval import search
@@ -64,6 +65,19 @@ class FinanceVarianceRequest(BaseModel):
 class LegalComparisonRequest(BaseModel):
     previous_text: str = Field(min_length=1, max_length=100_000)
     current_text: str = Field(min_length=1, max_length=100_000)
+
+
+class FinanceAnalysisRequest(BaseModel):
+    project: str | None = Field(default=None, max_length=200)
+    department: str | None = Field(default=None, max_length=200)
+    access_policy: str = "public"
+
+
+class LegalAnalysisRequest(BaseModel):
+    document_id: str = Field(min_length=1, max_length=200)
+    previous_version_id: str | None = Field(default=None, max_length=200)
+    current_version_id: str | None = Field(default=None, max_length=200)
+    access_policy: str = "public"
 
 
 @app.get("/health")
@@ -295,3 +309,18 @@ def legal_compare(payload: LegalComparisonRequest, request: Request):
         "removed": sorted(previous - current),
         "interpretation": "extracted text diff only; legal review required",
     }
+
+
+@app.post("/v1/finance/analyze")
+def finance_analyze(payload: FinanceAnalysisRequest, request: Request):
+    policy = access_policy(request, payload.access_policy)
+    return finance_analysis(store, payload.project, payload.department, policy)
+
+
+@app.post("/v1/legal/analyze")
+def legal_analyze(payload: LegalAnalysisRequest, request: Request):
+    policy = access_policy(request, payload.access_policy)
+    try:
+        return legal_analysis(store, payload.document_id, payload.previous_version_id, payload.current_version_id, policy)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc

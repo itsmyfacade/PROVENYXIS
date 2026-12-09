@@ -289,6 +289,26 @@ class AtlasStore:
             for row in rows
         ]
 
+    def version_chunks(self, document_id, version_id, access_policy="public"):
+        """Return chunks for a specific version, including inactive history."""
+        with self.connect() as db:
+            rows = db.execute(
+                "SELECT * FROM chunks WHERE document_id=? AND version_id=? AND (access_policy=? OR access_policy='public') ORDER BY rowid",
+                (document_id, version_id, access_policy),
+            ).fetchall()
+        return [
+            {
+                "chunk_id": row["chunk_id"],
+                "document_id": row["document_id"],
+                "version_id": row["version_id"],
+                "text": row["text"],
+                "source": json.loads(row["source_json"] or "{}"),
+                "content_hash": row["content_hash"],
+                "active": bool(row["active"]),
+            }
+            for row in rows
+        ]
+
     def get_chunk(self, chunk_id, access_policy="public"):
         with self.connect() as db:
             row = db.execute(

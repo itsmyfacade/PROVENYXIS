@@ -14,7 +14,7 @@ def test_health():
         "/v1/jobs/{job_id}",
         "/ui",
     }.issubset(paths)
-    assert {"/v1/finance/variance", "/v1/legal/compare", "/metrics"}.issubset(paths)
+    assert {"/v1/finance/variance", "/v1/finance/analyze", "/v1/legal/compare", "/v1/legal/analyze", "/metrics"}.issubset(paths)
 
 
 def test_build_info_is_non_sensitive_release_identity(monkeypatch):

@@ -1,0 +1,40 @@
+from atlas.business import finance_analysis, legal_analysis
+from atlas.ingest import ingest_bytes
+from atlas.store import AtlasStore
+
+
+def test_finance_analysis_uses_extracted_values_and_provenance(tmp_path):
+    store = AtlasStore(tmp_path / "finance.sqlite3")
+    ingest_bytes(
+        store,
+        "northstar-budget.txt",
+        b"Project Northstar budget is 120000 USD. Actual spend is 105000 USD. Forecast is 118000 USD.",
+        project="northstar",
+        department="finance",
+    )
+    ingest_bytes(
+        store,
+        "northstar-invoices.csv",
+        b"invoice_id,amount,status\nINV-001,15000,approved\nINV-002,9000,pending\n",
+        project="northstar",
+        department="finance",
+    )
+    result = finance_analysis(store, project="northstar", department="finance")
+    assert result["variance"] == "-15000"
+    assert result["facts"]["budget"][0]["value"] == "120000"
+    assert result["invoices"][0]["invoice_id"] == "INV-001"
+    assert result["facts"]["actual"][0]["chunk_id"]
+    assert result["facts"]["budget"][0]["source"]["filename"] == "northstar-budget.txt"
+
+
+def test_legal_analysis_compares_versioned_extracted_chunks(tmp_path):
+    store = AtlasStore(tmp_path / "legal.sqlite3")
+    first = ingest_bytes(store, "vendor-agreement.md", b"# Agreement\nRenewal date: 2030-06-30.\nNotice period: 60 days.\n", document_id="contract-1", department="legal", project="northstar")
+    second = ingest_bytes(store, "vendor-agreement.md", b"# Agreement\nRenewal date: 2031-06-30.\nNotice period: 90 days.\nAudit clause added.\n", document_id="contract-1", department="legal", project="northstar")
+    result = legal_analysis(store, "contract-1", first["version_id"], second["version_id"])
+    added = "\n".join(item["text"] for item in result["added"])
+    removed = "\n".join(item["text"] for item in result["removed"])
+    assert "2031-06-30" in added and "90 days" in added
+    assert "2030-06-30" in removed and "60 days" in removed
+    assert result["source_references"]
+    assert result["requires_human_review"] is True
