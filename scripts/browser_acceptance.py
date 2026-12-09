@@ -1,0 +1,66 @@
+"""Direct Playwright acceptance for the ATLAS workbench."""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+
+def main() -> None:
+    base_url = os.getenv("ATLAS_BROWSER_URL", "http://127.0.0.1:8103")
+    output = Path(os.getenv("ATLAS_BROWSER_ARTIFACTS", "data/runtime/browser-acceptance"))
+    output.mkdir(parents=True, exist_ok=True)
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True)
+        page = browser.new_page(viewport={"width": 1440, "height": 1000})
+        errors: list[str] = []
+        page.on("console", lambda message: errors.append(message.text) if message.type == "error" else None)
+        page.goto(f"{base_url}/ui", wait_until="networkidle")
+        assert page.title() == "ATLAS Enterprise Workbench"
+        assert page.locator("#overview-health").inner_text() == "ok"
+        page.screenshot(path=str(output / "overview-desktop.png"), full_page=True)
+        page.get_by_role("button", name="Document library").click()
+        assert page.locator("#documents").count() == 1
+        page.get_by_role("button", name="Document details").click()
+        page.get_by_role("button", name="Load details").click()
+        page.wait_for_function("document.querySelector('#detail-result').textContent.includes('document_id')")
+        page.get_by_role("button", name="Extraction inspector").click()
+        page.get_by_role("button", name="Inspect extracted evidence").click()
+        page.wait_for_function("document.querySelector('#extraction-result').textContent.length > 0")
+        page.get_by_role("button", name="Version history").click()
+        page.get_by_role("button", name="Load versions").click()
+        page.wait_for_function("document.querySelector('#versions-result').textContent.includes('versions')")
+        page.get_by_role("button", name="Processing monitor").click()
+        page.get_by_role("button", name="Refresh jobs").click()
+        page.wait_for_function("document.querySelector('#jobs-result').textContent.length > 0")
+        page.get_by_role("button", name="Retrieval lab").click()
+        page.get_by_role("button", name="Retrieve evidence").click()
+        page.wait_for_function("document.querySelector('#search-status').textContent.includes('result')")
+        assert "result" in page.locator("#search-status").inner_text()
+        page.get_by_role("button", name="Finance").click()
+        page.get_by_role("button", name="Calculate variance").click()
+        page.wait_for_function("document.querySelector('#finance-result').textContent.length > 0")
+        finance_text = page.locator("#finance-result").inner_text()
+        assert "Variance:" in finance_text, finance_text
+        page.get_by_role("button", name="Legal").click()
+        page.get_by_role("button", name="Compare versions").click()
+        page.wait_for_function("document.querySelector('#legal-result').textContent.length > 0")
+        legal_text = page.locator("#legal-result").inner_text()
+        assert "Added:" in legal_text, legal_text
+        page.get_by_role("button", name="Benchmark").click()
+        page.get_by_role("button", name="Load artifacts").click()
+        page.wait_for_function("document.querySelector('#benchmark-result').textContent.length > 0")
+        page.get_by_role("button", name="System health").click()
+        assert page.locator("#system-result").inner_text()
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.screenshot(path=str(output / "overview-mobile.png"), full_page=True)
+        browser.close()
+        if errors:
+            raise AssertionError(f"browser console errors: {errors}")
+    print("browser acceptance passed: desktop, mobile, navigation, retrieval, finance, legal")
+
+
+if __name__ == "__main__":
+    main()

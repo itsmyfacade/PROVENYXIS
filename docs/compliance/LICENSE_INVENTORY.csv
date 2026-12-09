@@ -1,0 +1,15 @@
+component,version,origin,license_or_expression,mode_status,evidence,notes
+fastapi,0.165.2,PyPI,MIT,APPROVED WITH OBLIGATIONS,package metadata,retain notices
+uvicorn,0.56.0,PyPI,BSD-3-Clause,APPROVED WITH OBLIGATIONS,package metadata,retain notices
+pydantic,2.14.4,PyPI,MIT,APPROVED WITH OBLIGATIONS,package metadata,retain notices
+PyMuPDF,2.2,PyPI,AGPL-3.0-or-later OR commercial,REQUIRES FOUNDER DECISION,https://pypi.org/project/PyMuPDF/,distribution mode must be selected before packaging
+openpyxl,3.1.5,PyPI,MIT,APPROVED WITH OBLIGATIONS,package metadata,retain notices
+python-pptx,1.0.2,PyPI,MIT,APPROVED WITH OBLIGATIONS,package metadata,retain notices
+Pillow,13.0.0,PyPI,HPND,APPROVED WITH OBLIGATIONS,package metadata,retain notices
+pytesseract,0.3.13,PyPI,Apache-2.0,APPROVED WITH OBLIGATIONS,package metadata,Python binding only
+sentence-transformers,6.3.0,PyPI,Apache-2.0,APPROVED WITH OBLIGATIONS,package metadata,transitive dependencies require inventory
+transformers,5.27.0,PyPI,Apache-2.0,APPROVED WITH OBLIGATIONS,package metadata,transitive dependencies require inventory
+torch,2.15.0,PyPI,BSD-3-Clause,APPROVED WITH OBLIGATIONS,package metadata,native redistribution requires review
+qdrant-client,1.20.0,PyPI,Apache-2.0,APPROVED WITH OBLIGATIONS,package metadata,retain notices
+pytest,9.2.0,PyPI,MIT,DEV ONLY,package metadata,not runtime distribution
+ruff,0.17.6,PyPI,MIT,DEV ONLY,package metadata,not runtime distribution

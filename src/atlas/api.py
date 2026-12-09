@@ -1,0 +1,241 @@
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
+
+from .auth import access_policy
+from .ingest import enqueue_bytes, ingest_bytes
+from .rerank import CrossEncoderReranker
+from .retrieval import search
+from .semantic import SemanticEmbedder
+from .store import AtlasStore
+
+app = FastAPI(title="ATLAS Enterprise Document Intelligence API", version="0.1.0")
+store = AtlasStore(os.getenv("ATLAS_DB_PATH", "data/runtime/atlas.sqlite3"))
+_semantic_provider = None
+_reranker = None
+
+
+class RetrievalRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=1000)
+    mode: str = Field(default="hybrid", pattern="^(bm25|dense|semantic|hybrid|rerank)$")
+    top_k: int = Field(default=5, ge=1, le=25)
+    department: str | None = None
+    project: str | None = None
+    access_policy: str = "public"
+
+
+class FinanceVarianceRequest(BaseModel):
+    budget: float = Field(ge=0)
+    actual: float = Field(ge=0)
+    source_chunk_ids: list[str] = Field(default_factory=list, max_length=20)
+
+
+class LegalComparisonRequest(BaseModel):
+    previous_text: str = Field(min_length=1, max_length=100_000)
+    current_text: str = Field(min_length=1, max_length=100_000)
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "service": "atlas"}
+
+
+@app.get("/readiness")
+def readiness():
+    return {"ready": True, "database": str(store.path)}
+
+
+@app.post("/v1/documents")
+async def upload_document(request: Request):
+    payload = await request.body()
+    filename = request.headers.get("x-filename", "upload.txt")
+    department = request.headers.get("x-department", "finance")
+    project = request.headers.get("x-project", "demo")
+    document_type = request.headers.get("x-document-type", "report")
+    policy = access_policy(request, request.headers.get("x-access-policy", "public"))
+    if len(payload) > 10_000_000:
+        raise HTTPException(413, "file too large")
+    try:
+        return ingest_bytes(
+            store,
+            filename,
+            payload,
+            department,
+            project,
+            document_type,
+            policy,
+        )
+    except (ValueError, RuntimeError) as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@app.post("/v1/documents/async")
+async def enqueue_document(request: Request):
+    payload = await request.body()
+    if len(payload) > 10_000_000:
+        raise HTTPException(413, "file too large")
+    filename = request.headers.get("x-filename", "upload.txt")
+    policy = access_policy(request, request.headers.get("x-access-policy", "public"))
+    return enqueue_bytes(
+        store,
+        filename,
+        payload,
+        request.headers.get("x-department", "finance"),
+        request.headers.get("x-project", "demo"),
+        request.headers.get("x-document-type", "report"),
+        policy,
+    )
+
+
+@app.post("/v1/retrieve")
+def retrieve(request: RetrievalRequest, http_request: Request):
+    policy = access_policy(http_request, request.access_policy)
+    chunks = store.active_chunks(request.department, request.project, policy)
+    embedder = None
+    if request.mode == "semantic" or os.getenv("ATLAS_SEMANTIC_MODEL"):
+        global _semantic_provider
+        if _semantic_provider is None:
+            try:
+                _semantic_provider = SemanticEmbedder(
+                    os.getenv(
+                        "ATLAS_SEMANTIC_MODEL", "sentence-transformers/all-MiniLM-L6-v2"
+                    )
+                )
+            except RuntimeError as exc:
+                raise HTTPException(503, str(exc)) from exc
+        embedder = _semantic_provider
+    if request.mode == "rerank":
+        global _reranker
+        if _reranker is None:
+            try:
+                _reranker = CrossEncoderReranker(
+                    os.getenv("ATLAS_RERANKER_MODEL", "cross-encoder/ms-marco-MiniLM-L6-v2"),
+                    os.getenv("ATLAS_MODEL_LOCAL_ONLY", "0") == "1",
+                )
+            except RuntimeError as exc:
+                raise HTTPException(503, str(exc)) from exc
+        candidates = search(request.query, chunks, "hybrid", min(request.top_k * 5, 25), embedder)
+        results = _reranker.rerank(request.query, candidates)[: request.top_k]
+        return {"query": request.query, "mode": request.mode, "results": [result.as_dict() for result in results]}
+    mode = "dense" if request.mode == "semantic" else request.mode
+    return {
+        "query": request.query,
+        "mode": request.mode,
+        "results": [
+            result.as_dict()
+            for result in search(request.query, chunks, mode, request.top_k, embedder)
+        ],
+    }
+
+
+@app.get("/ui")
+def ui():
+    return FileResponse(Path(__file__).parents[2] / "frontend" / "index.html")
+
+
+@app.get("/v1/documents")
+def documents(request: Request):
+    access_policy(request)
+    return {"documents": store.list_documents()}
+
+
+@app.get("/v1/documents/{document_id}")
+def document_detail(document_id: str, request: Request):
+    policy = access_policy(request)
+    document = store.get_document(document_id)
+    if not document or (document["access_policy"] not in {"public", policy}):
+        raise HTTPException(404, "document not found")
+    return {**document, "versions": store.list_versions(document_id), "chunks": store.document_chunks(document_id, policy)}
+
+
+@app.get("/v1/documents/{document_id}/versions")
+def document_versions(document_id: str, request: Request):
+    policy = access_policy(request)
+    document = store.get_document(document_id)
+    if not document or document["access_policy"] not in {"public", policy}:
+        raise HTTPException(404, "document not found")
+    return {"document_id": document_id, "versions": store.list_versions(document_id)}
+
+
+@app.get("/v1/documents/{document_id}/extraction")
+def document_extraction(document_id: str, request: Request):
+    policy = access_policy(request)
+    document = store.get_document(document_id)
+    if not document or document["access_policy"] not in {"public", policy}:
+        raise HTTPException(404, "document not found")
+    return {"document_id": document_id, "chunks": store.document_chunks(document_id, policy)}
+
+
+@app.get("/v1/jobs")
+def jobs(request: Request):
+    access_policy(request)
+    return {"jobs": store.list_jobs()}
+
+
+@app.get("/v1/benchmarks")
+def benchmarks(request: Request):
+    access_policy(request)
+    runtime = Path(os.getenv("ATLAS_RUNTIME_DIR", "data/runtime"))
+    artifacts = []
+    for path in sorted(runtime.glob("*benchmark*.json")):
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        artifacts.append({"name": path.name, "summary": payload.get("summary", payload.get("metrics", {})), "path": path.name})
+    return {"artifacts": artifacts}
+
+
+@app.get("/v1/jobs/{job_id}")
+def job(job_id: str, request: Request):
+    access_policy(request)
+    result = store.get_job(job_id)
+    if not result:
+        raise HTTPException(404, "job not found")
+    return result
+
+
+@app.get("/v1/evidence/{chunk_id}")
+def evidence(chunk_id: str, request: Request):
+    policy = access_policy(request)
+    result = store.get_chunk(chunk_id, policy)
+    if not result:
+        raise HTTPException(404, "evidence not found")
+    return result.as_dict()
+
+
+@app.get("/metrics")
+def metrics(request: Request):
+    access_policy(request)
+    return f"# HELP atlas_documents_total Indexed documents\n# TYPE atlas_documents_total gauge\natlas_documents_total {len(store.list_documents())}\n"
+
+
+@app.post("/v1/finance/variance")
+def finance_variance(payload: FinanceVarianceRequest, request: Request):
+    access_policy(request)
+    variance = payload.actual - payload.budget
+    return {
+        "budget": payload.budget,
+        "actual": payload.actual,
+        "variance": variance,
+        "source_chunk_ids": payload.source_chunk_ids,
+        "requires_human_review": True,
+    }
+
+
+@app.post("/v1/legal/compare")
+def legal_compare(payload: LegalComparisonRequest, request: Request):
+    access_policy(request)
+    previous = set(payload.previous_text.splitlines())
+    current = set(payload.current_text.splitlines())
+    return {
+        "added": sorted(current - previous),
+        "removed": sorted(previous - current),
+        "interpretation": "extracted text diff only; legal review required",
+    }

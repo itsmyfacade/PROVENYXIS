@@ -1,0 +1,132 @@
+{
+  "phase": "09",
+  "disposition": "PARTIALLY_IMPLEMENTED",
+  "verified": {
+    "pdf_adapter": "native and scanned-page paths pass targeted tests",
+    "staged_activation": "failed reprocessing preserves prior active evidence",
+    "regression": "20 passed, 1 pytest cache permission warning",
+    "lint": "ruff passed",
+    "corpus_execution": "The resumable runner processed the manifest through mf-1499 with ready records in the live execution stream; managed temp storage did not preserve the checkpoint file after session teardown",
+    "workbench": "API-backed overview, library, retrieval, finance, legal and system-health views added; HTTP smoke passed",
+    "identity_mapping": "Server-side ATLAS_IDENTITIES mapping added; client role header is ignored"
+  },
+  "phase10_persistent_ingestion": {
+    "status": "COMPLETED_AND_RECONCILED",
+    "pid": 51272,
+    "checkpoint": "data/runtime/multiformat-v2-ingest.jsonl",
+    "database": "data/runtime/multiformat-v2.sqlite3",
+    "observed_attempted": 1500,
+    "observed_ready": 1500,
+    "observed_failed": 0,
+    "observed_formats": {"csv": 100, "jpg": 75, "md": 25, "pdf": 675, "png": 75, "pptx": 225, "txt": 25, "xlsx": 300},
+    "database_reconciliation": {"documents": 1500, "active_chunks": 1500, "manifest_ids_match": true, "missing_active_versions": 0, "database_bytes": 2613248, "checkpoint_bytes": 631023, "checkpoint_sha256": "C83879E9D58768CD638D7AE4D6DAFF81ABE5F142C030D94AB475FAF43322FDB4"},
+    "safe_resume": ".\\.venv\\Scripts\\python.exe scripts\\ingest_multiformat_corpus.py --db data\\runtime\\multiformat-v2.sqlite3 --results data\\runtime\\multiformat-v2-ingest.jsonl"
+  },
+  "phase10_aegis_integration": {
+    "status": "COMPLETED_AND_VERIFIED_IN_DISPOSABLE_COPY",
+    "copy": "_disposable-aegis",
+    "mode": "bm25",
+    "trace": ["supervisor", "document_research", "operations_analysis", "investigation_synthesis", "evidence_verification"],
+    "trace_status": "all completed",
+    "evidence_records": 4,
+    "route": "final",
+    "report_status": "insufficient_evidence",
+    "original_aegis_modified": false,
+    "next_action": "repeat with pretrained hybrid mode and negative-path integration cases"
+  },
+  "phase10_browser_acceptance": {
+    "status": "COMPLETED_AND_VERIFIED",
+    "runner": "Python Playwright 1.65.3 with Chromium 159.0.8154.6",
+    "scenarios": ["desktop startup", "mobile layout", "navigation", "retrieval", "finance", "legal"],
+    "console_errors": 0,
+    "artifacts": {
+      "desktop": "data/runtime/browser-acceptance/overview-desktop.png",
+      "desktop_sha256": "B55AA190C86CB664082386478E709D31BBEBD7E2EF8DF02149FD17A0F144E6A2",
+      "mobile": "data/runtime/browser-acceptance/overview-mobile.png",
+      "mobile_sha256": "E235412EB2345D7C0EDC2E8CF5922F5187909C73FDA2CB08715FF426A1826B1A"
+    }
+  },
+  "phase10_final_acceptance": {
+    "chunk_integrity": {"documents": 1500, "chunks": 1500, "min": 1, "max": 1, "mean": 1.0, "median": 1.0, "multi_chunk_documents": 0},
+    "multi_chunk_fixture": "tests/test_multichunk.py",
+    "developer_example": "scripts/developer_example.py; synchronous upload returned ready job and retrieval returned 3 results against live API",
+    "python_runtime_inventory": "data/runtime/python-runtime-inventory.json",
+    "python_runtime_inventory_sha256": "A207045F7C2A8205C363BE5B68C218E44EC2CB32017C0DA0801972DC15352774",
+    "regression": "22 passed, 1 pytest cache warning",
+    "ast_syntax": "45 files parsed successfully",
+    "ruff": "passed"
+  },
+  "phase11_model_acceptance": {
+    "status": "COMPLETED_AND_VERIFIED",
+    "cache_resolver": "src/atlas/model_config.py; project HF_HOME resolves to .model-cache/hub",
+    "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+    "embedding_dimension": 384,
+    "semantic_ordering": true,
+    "cross_encoder_model": "cross-encoder/ms-marco-MiniLM-L6-v2",
+    "cross_encoder_scores": [8.706876754760742, -11.313200950622559],
+    "relevant_ranked_first": true,
+    "pytest": "22 passed, 0 skipped",
+    "ruff": "passed"
+  },
+  "phase11_workbench": {
+    "status": "HOST_BROWSER_VERIFIED",
+    "views": ["overview", "library", "details", "extraction", "versions", "processing", "retrieval", "finance", "legal", "benchmark", "system"],
+    "new_api_routes": ["/v1/documents/{document_id}", "/v1/documents/{document_id}/versions", "/v1/documents/{document_id}/extraction", "/v1/jobs", "/v1/benchmarks"],
+    "browser_acceptance": "data/runtime/browser-acceptance/overview-desktop.png and overview-mobile.png; consolidated host run d5dwhmx6 passed with zero console errors"
+  },
+  "phase11_host_acceptance_review": {
+    "process_status": "HOST_VERIFIED",
+    "semantic_status": "PASSED",
+    "finding": "The answerable host run loaded the disposable modules, retrieved the unique ATLAS-only fixture, cited its exact ATLAS evidence ID, and returned completed through all five nodes.",
+    "correction": "run_investigation.py now executes from _disposable-aegis and host_acceptance.py explicitly preserves the read-only AEGIS database path",
+    "artifact": "C:/Users/Badte/AppData/Local/Temp/atlas-host-acceptance-4bjn1i56",
+    "negative_path": "Connected unsupported question returned insufficient_evidence with a five-node trace",
+    "next_action": "retain browser, enterprise research, Finance/Legal source-grounding, Docker, packaging and remote CI as separate unverified requirements"
+  },
+  "phase12_connected_integration": {
+    "status": "COMPLETED_AND_HOST_VERIFIED",
+    "runtime_modules": "_disposable-aegis/src/agents.py, _disposable-aegis/src/evidence.py, _disposable-aegis/src/providers.py",
+    "causal_fixture": "atlas-only-incident-unique.txt; Northstar ledger export; cobalt reconciliation token expired at 14:37 UTC",
+    "answerable_status": "completed",
+    "answerable_trace": ["supervisor", "document_research", "operations_analysis", "investigation_synthesis", "evidence_verification"],
+    "counterfactual_status": "insufficient_evidence",
+    "sanitized_artifact": "data/runtime/acceptance/connected-integration.json",
+    "professional_runner": "scripts/run_investigation.py",
+    "pytest": "24 passed, 0 skipped; one managed pytest cache permission warning",
+    "ruff": "passed"
+  },
+  "phase12_research": {
+    "status": "PARTIAL_AUDITED",
+    "runner": "scripts/run_pretrained_benchmark.py",
+    "audit_runner": "scripts/audit_enterprise_benchmark.py",
+    "smoke": "10 development cases; dense, hybrid and rerank completed; data/runtime/pretrained-smoke.json",
+    "smoke_elapsed_seconds": 1.996,
+    "enterprise_artifact": "data/runtime/enterprise-pretrained-2000.json",
+    "enterprise_artifact_sha256": "d3f6bf28e315cdf02689ce31fd5157c529aace6aefb0974463eff8e71813c503",
+    "enterprise_result": "2,000 cases; 6,000 completed pretrained strategy evaluations; 1,459 public chunks from 1,500 active documents; 377.775 seconds",
+    "audit_artifact": "data/runtime/enterprise-pretrained-2000-audit.json",
+    "audit_result": "41 restricted documents explain the public-scope discrepancy; legacy manifest has one target per case; corrected V2 has 150 zero-target, 1,300 single-target, and 1,050 two-target cases",
+    "next_action": "Run compatible corrected-manifest strategies with case-level checkpoints, then specialized OCR, authorization, and insufficiency evaluations; do not report the full six-strategy/12,500-evaluation workload as complete"
+  },
+  "implemented_not_run_at_scale": [
+    "scripts/ingest_multiformat_corpus.py"
+  ],
+  "not_verified": [
+    "durable persistence of the full corpus checkpoint outside the managed session",
+    "full six-strategy enterprise benchmark",
+    "actual AEGIS LangGraph workflow in disposable copy",
+    "enterprise workbench browser acceptance",
+    "Docker runtime and installers"
+  ],
+  "protected": [
+    "original AEGIS repository",
+    "portfolio repositories",
+    "interview notebooks"
+  ],
+  "next_actions": [
+    "allow the persistent corpus process to finish, then reconcile database, checkpoint and manifest counts",
+    "add checkpointed enterprise pretrained evaluation",
+    "execute integration only in disposable AEGIS copy",
+    "resolve release licensing decisions before public distribution"
+  ]
+}
