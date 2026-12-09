@@ -1,4 +1,4 @@
-name: atlas-desktop-release
+name: provenyxis-desktop-release
 
 on:
   workflow_dispatch:
@@ -12,12 +12,19 @@ jobs:
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -e ".[documents,desktop]"
+      - name: Generate release supply-chain records
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force release | Out-Null
+          python scripts/generate_python_sbom.py --output release/provenyxis-python-sbom.json
+          python scripts/generate_third_party_notices.py --output release/THIRD_PARTY_NOTICES.json
+          python -c "import json; json.load(open('release/provenyxis-python-sbom.json', encoding='utf-8')); json.load(open('release/THIRD_PARTY_NOTICES.json', encoding='utf-8'))"
       - run: pyinstaller --noconfirm --clean desktop/PROVENYXIS.spec
       - name: Smoke-test packaged executable
         shell: pwsh
@@ -46,16 +53,50 @@ jobs:
               throw "Packaged PROVENYXIS executable did not become ready"
             }
           } finally { if (-not $process.HasExited) { Stop-Process -Id $process.Id -Force } }
+      - name: Build and install-test Windows installer
+        shell: pwsh
+        run: |
+          $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "${env:ProgramFiles}\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) { throw "Inno Setup 6 (ISCC.exe) is not available on the runner" }
+          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          & $iscc "/DMyAppVersion=$version" "desktop\PROVENYXIS.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
+          $installer = Get-ChildItem "dist\installer\PROVENYXIS-*-windows-x64-setup.exe" | Select-Object -First 1
+          if (-not $installer) { throw "Installer output was not produced" }
+          $installRoot = Join-Path $env:RUNNER_TEMP "provenyxis-installed"
+          Start-Process -FilePath $installer.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR=$installRoot" -Wait
+          $installedExe = Join-Path $installRoot "PROVENYXIS.exe"
+          if (-not (Test-Path $installedExe)) { throw "Installed executable was not found" }
+          $env:PROVENYXIS_SMOKE_ONLY = "1"; $env:PROVENYXIS_SMOKE_PORT = "18101"; $env:PROVENYXIS_SMOKE_HOLD_SECONDS = "3"; $env:PROVENYXIS_WORKSPACE = Join-Path $env:RUNNER_TEMP "provenyxis-installed-workspace"
+          $installedProcess = Start-Process -FilePath $installedExe -PassThru
+          try {
+            $ready = $false
+            1..30 | ForEach-Object { if (-not $ready) { try { $response = Invoke-WebRequest -UseBasicParsing http://127.0.0.1:18101/health -TimeoutSec 2; if ($response.StatusCode -eq 200) { $ready = $true } } catch {}; Start-Sleep -Milliseconds 500 } }
+            if (-not $ready) { throw "Installed executable did not become ready" }
+          } finally { if (-not $installedProcess.HasExited) { Stop-Process -Id $installedProcess.Id -Force } }
+          $uninstaller = Join-Path $installRoot "unins000.exe"
+          if (-not (Test-Path $uninstaller)) { throw "Installer did not create an uninstaller" }
+          Start-Process -FilePath $uninstaller -ArgumentList "/VERYSILENT", "/NORESTART" -Wait
+          if (Test-Path $installedExe) { throw "Uninstall left the application executable behind" }
       - shell: pwsh
         run: |
-          Compress-Archive -Path dist/PROVENYXIS.exe -DestinationPath PROVENYXIS-${{ github.ref_name }}-windows-x64-portable.zip
-          Get-FileHash PROVENYXIS-${{ github.ref_name }}-windows-x64-portable.zip -Algorithm SHA256 | Out-File PROVENYXIS-${{ github.ref_name }}-windows-x64-portable.zip.sha256
+          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          $portable = "PROVENYXIS-$version-windows-x64-portable.zip"
+          Compress-Archive -Path dist/PROVENYXIS.exe -DestinationPath $portable
+          Get-FileHash $portable -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $portable" } | Out-File "$portable.sha256" -Encoding ascii
+          $installer = Get-ChildItem "dist\installer\PROVENYXIS-*-windows-x64-setup.exe" | Select-Object -First 1
+          Copy-Item $installer.FullName ".\$($installer.Name)"
+          Get-FileHash $installer.FullName -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $($installer.Name)" } | Out-File ".\$($installer.Name).sha256" -Encoding ascii
       - uses: actions/upload-artifact@v4
         with:
           name: provenyxis-windows-x64
           path: |
-            PROVENYXIS-${{ github.ref_name }}-windows-x64-portable.zip
-            PROVENYXIS-${{ github.ref_name }}-windows-x64-portable.zip.sha256
+            PROVENYXIS-*-windows-x64-portable.zip
+            PROVENYXIS-*-windows-x64-portable.zip.sha256
+            PROVENYXIS-*-windows-x64-setup.exe
+            PROVENYXIS-*-windows-x64-setup.exe.sha256
+            release/provenyxis-python-sbom.json
+            release/THIRD_PARTY_NOTICES.json
 
   macos:
     strategy:
@@ -65,19 +106,22 @@ jobs:
             arch: arm64
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -e ".[documents,desktop]"
       - run: pyinstaller --noconfirm --clean desktop/PROVENYXIS.spec
+      - name: Normalize macOS version
+        shell: bash
+        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
       - name: Assemble unsigned app bundle
         run: |
           mkdir -p dist/PROVENYXIS.app/Contents/MacOS dist/PROVENYXIS.app/Contents/Resources
           cp dist/PROVENYXIS dist/PROVENYXIS.app/Contents/MacOS/PROVENYXIS
           cp -R frontend dist/PROVENYXIS.app/Contents/Resources/frontend
-          cat > dist/PROVENYXIS.app/Contents/Info.plist <<'PLIST'
+          cat > dist/PROVENYXIS.app/Contents/Info.plist <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0"><dict>
@@ -86,29 +130,48 @@ jobs:
           <key>CFBundleIdentifier</key><string>com.itsmyfacade.provenyxis</string>
           <key>CFBundleName</key><string>PROVENYXIS</string>
           <key>CFBundlePackageType</key><string>APPL</string>
-          <key>CFBundleShortVersionString</key><string>${{ github.ref_name }}</string>
+          <key>CFBundleShortVersionString</key><string>${VERSION}</string>
+          <key>CFBundleVersion</key><string>${VERSION}</string>
           <key>LSMinimumSystemVersion</key><string>12.0</string>
           </dict></plist>
           PLIST
           chmod +x dist/PROVENYXIS.app/Contents/MacOS/PROVENYXIS
-      - run: ditto -c -k --sequesterRsrc --keepParent dist/PROVENYXIS.app PROVENYXIS-${{ github.ref_name }}-macos-${{ matrix.arch }}.zip
-      - run: shasum -a 256 PROVENYXIS-${{ github.ref_name }}-macos-${{ matrix.arch }}.zip > PROVENYXIS-${{ github.ref_name }}-macos-${{ matrix.arch }}.zip.sha256
+      - name: Smoke-test macOS executable
+        shell: bash
+        run: |
+          export PROVENYXIS_SMOKE_ONLY=1
+          export PROVENYXIS_SMOKE_PORT=18102
+          export PROVENYXIS_SMOKE_HOLD_SECONDS=3
+          export PROVENYXIS_WORKSPACE="$RUNNER_TEMP/provenyxis-workspace"
+          dist/PROVENYXIS.app/Contents/MacOS/PROVENYXIS &
+          PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do curl --fail --silent http://127.0.0.1:18102/health && exit 0; sleep 0.5; done
+          exit 1
+      - run: ditto -c -k --sequesterRsrc --keepParent dist/PROVENYXIS.app PROVENYXIS-${VERSION}-macos-${{ matrix.arch }}.zip
+      - run: shasum -a 256 PROVENYXIS-${VERSION}-macos-${{ matrix.arch }}.zip > PROVENYXIS-${VERSION}-macos-${{ matrix.arch }}.zip.sha256
       - uses: actions/upload-artifact@v4
         with:
           name: provenyxis-macos-${{ matrix.arch }}
           path: |
-            PROVENYXIS-${{ github.ref_name }}-macos-${{ matrix.arch }}.zip
-            PROVENYXIS-${{ github.ref_name }}-macos-${{ matrix.arch }}.zip.sha256
+            PROVENYXIS-${VERSION}-macos-${{ matrix.arch }}.zip
+            PROVENYXIS-${VERSION}-macos-${{ matrix.arch }}.zip.sha256
 
   release:
     if: always() && startsWith(github.ref, 'refs/tags/v') && needs.windows.result == 'success'
-    needs: [windows]
+    needs: [windows, macos]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
           pattern: provenyxis-windows-x64
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        if: needs.macos.result == 'success'
+        with:
+          path: artifacts
+          pattern: provenyxis-macos-*
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:

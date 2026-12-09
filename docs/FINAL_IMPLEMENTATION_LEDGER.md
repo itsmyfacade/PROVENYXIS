@@ -1,6 +1,6 @@
 # PROVENYXIS Final Implementation Ledger
 
-Canonical ledger for Final Implementation Phase, Execution 03 of 05. Statuses are evidence-based and distinguish local validation, public deployment validation, CI execution, research execution, and external blockers.
+Canonical ledger for Final Implementation Phase, Execution 04 of 05. Statuses are evidence-based and distinguish local validation, public deployment validation, CI execution, research execution, and external blockers.
 
 | ID | Scope | Requirement | Implementation | Status | Acceptance command / evidence | Remaining action |
 |---|---|---|---|---|---|---|
@@ -39,8 +39,13 @@ Canonical ledger for Final Implementation Phase, Execution 03 of 05. Statuses ar
 | UX-05 | 03 | Structured benchmark laboratory | `src/atlas/api.py`, `frontend/app.js` | VERIFIED | Local browser acceptance rendered `corrected-pretrained-2000-v2.json` and completed strategy summaries without raw JSON as the primary view | Add explicit lineage limitation copy in a later product pass |
 | UX-06 | 03 | Targeted accessibility and responsive acceptance | `scripts/accessibility_acceptance.py`, `scripts/theme_acceptance.py` | VERIFIED | Local Playwright acceptance passed labels, accessible names, focus visibility, drawer Escape, overflow, reduced-motion media rule, themes and screenshots | Full WCAG audit remains out of scope |
 | CI-03 | 03 | Maintained GitHub Actions runtime | `.github/workflows/ci.yml` | VERIFIED | Run `48275775621`: Python job `148205025489` and browser job `148205025949` succeeded; browser, theme, security, and accessibility steps all executed | None for current workflow |
-| REL-01 | 04 | Windows release artifact | `.github/workflows/desktop-release.yml` | IMPLEMENTED_UNVERIFIED | Historical preview.12 exists; new build not yet produced | Run corrected tagged workflow |
-| REL-02 | 04 | Installer | Desktop release tooling | NOT_STARTED | No installer artifact | Select/install maintained installer tooling |
+| REL-01 | 04 | Windows release artifact | `.github/workflows/desktop-release.yml`, `desktop/PROVENYXIS.spec` | VERIFIED | Local PyInstaller build and direct frozen smoke passed; extracted portable ZIP smoke passed; ZIP SHA-256 `3feba43cce3fa60e97d47ab4220187d72d3aca39c370d4253a052b2babcfe80f` | Publish only after reviewed tagged workflow |
+| REL-02 | 04 | Installer | `desktop/PROVENYXIS.iss`, `.github/workflows/desktop-release.yml` | IMPLEMENTED_UNVERIFIED | Inno Setup definition and CI install/uninstall gate added; `ISCC.exe` is absent on current host, so no local installer run | Execute tagged Windows job and inspect install, launch, uninstall |
+| REL-03A | 04 | Cross-platform desktop workflow | `.github/workflows/desktop-release.yml` | IMPLEMENTED_UNVERIFIED | Windows/macOS jobs are independent; release downloads macOS artifacts only after macOS success; action majors updated | Execute a real tag workflow |
+| REL-03B | 04 | macOS application | `.github/workflows/desktop-release.yml` | IMPLEMENTED_UNVERIFIED | Native `macos-14` build, version-normalized Info.plist, bundle smoke and ZIP steps are configured; no artifact yet | Inspect native runner result and artifact |
+| REL-04 | 04 | Release supply-chain records | `scripts/generate_python_sbom.py`, `scripts/generate_third_party_notices.py` | PARTIAL | Local generators produced valid JSON; CycloneDX-style SBOM contained 111 packages; notices inventory generated; native/model/legal review remains open | Validate runner outputs and complete distribution review |
+| REL-05 | 04 | Docker full lifecycle | `Dockerfile`, `docker-compose.yml` | VERIFIED | Isolated project passed build/startup/health/readiness, real upload and BM25 retrieval, restart retrieval, volume backup, new-volume restore, restored retrieval, and clean teardown | None for tested local lifecycle |
+| CLEAN-02 | 04 | Model-dependent clean-checkout acceptance | `tests/test_rerank.py`, model setup documentation | NOT_STARTED | Historical disposable checkout had one skip because offline pretrained model assets were absent; no new provisioned clean checkout executed in this scope | Provision pinned cached model assets and rerun the test |
 | REL-03 | 04 | Public release synchronization | Render/GitHub | PARTIAL | Git push succeeded; Render latest build identity pending | Reauthorize Render/GitHub connector or use dashboard |
 | AUD-01 | 05 | Independent final audit | This ledger and acceptance artifacts | NOT_STARTED | Execution 01 only | Execute after remaining scopes |
 

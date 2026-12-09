@@ -30,6 +30,36 @@ enforce its supported-format and size validation.
 ## Release classification
 
 The Windows portable package is an unsigned preview. It is not a trusted
-publisher release and does not bypass SmartScreen or antivirus controls. Code
-signing, installer packaging, local installation acceptance, and macOS native
-runtime acceptance require additional platform-specific validation.
+publisher release and does not bypass SmartScreen or antivirus controls.
+
+## Execution 04 evidence
+
+The local Windows PyInstaller build completed from `desktop/PROVENYXIS.spec`.
+The frozen executable became healthy in smoke mode, and the same executable
+was extracted from a newly created portable ZIP and became healthy from the
+extracted directory. The locally produced ZIP was
+`PROVENYXIS-0.1.0-execution04-windows-x64-portable.zip` with SHA-256
+`3feba43cce3fa60e97d47ab4220187d72d3aca39c370d4253a052b2babcfe80f`.
+This locally generated binary is evidence for development validation only and
+is intentionally not committed to source control.
+
+`desktop/PROVENYXIS.iss` defines the Windows installer and the release
+workflow builds and silently install-tests it on a runner with Inno Setup 6.
+Inno Setup is not installed on the current development host, so installer
+build, installation, upgrade and uninstall remain CI/Windows-host gates until
+that workflow executes successfully.
+
+The desktop workflow now treats Windows and macOS as independent jobs, emits
+per-file SHA-256 records, includes CycloneDX-style Python dependency inventory
+and third-party notice inventory, and only downloads macOS artifacts when the
+macOS job succeeds. The macOS artifact, runtime, signing and notarization
+remain unverified until a native runner executes the job.
+
+The isolated Docker acceptance also passed build/startup/health/readiness,
+real upload and BM25 retrieval, restart retrieval, volume backup, restore into
+a new volume, restored retrieval, and clean teardown. The backup archive and
+temporary restore resources were removed after the test.
+
+The SBOM and notice generators are machine-readable inventory tools. They do
+not by themselves constitute legal clearance for native binaries, OCR assets,
+model weights, or commercial redistribution.
