@@ -11,4 +11,4 @@ semantic = ["sentence-transformers>=3.0", "qdrant-client>=1.12"]
 dev = ["pytest>=8.0", "httpx>=0.27", "ruff>=0.8", "PyMuPDF>=1.24"]
 
 [tool.pytest.ini_options]
-pythonpath = ["src"]
+pythonpath = ["src", "."]
