@@ -45,15 +45,19 @@ is intentionally not committed to source control.
 
 `desktop/PROVENYXIS.iss` defines the Windows installer and the release
 workflow builds and silently install-tests it on a runner with Inno Setup 6.
-Inno Setup is not installed on the current development host, so installer
-build, installation, upgrade and uninstall remain CI/Windows-host gates until
-that workflow executes successfully.
+The hosted `v0.1.0-preview.15` Windows job compiled the installer, installed
+the application, launched the installed executable in smoke mode, ran the
+uninstaller, and confirmed delayed executable removal. Inno Setup is not
+installed on the current development host, so this acceptance is hosted
+Windows evidence rather than a local install run. No earlier installer was
+available for upgrade testing.
 
 The desktop workflow now treats Windows and macOS as independent jobs, emits
 per-file SHA-256 records, includes CycloneDX-style Python dependency inventory
 and third-party notice inventory, and only downloads macOS artifacts when the
 macOS job succeeds. The macOS artifact, runtime, signing and notarization
-remain unverified until a native runner executes the job.
+remain unverified until a native runner executes the job. The hosted macOS job
+for `v0.1.0-preview.15` was cancelled before steps and produced no artifact.
 
 The isolated Docker acceptance also passed build/startup/health/readiness,
 real upload and BM25 retrieval, restart retrieval, volume backup, restore into
