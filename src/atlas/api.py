@@ -76,6 +76,18 @@ def readiness():
     return {"ready": True, "database": str(store.path)}
 
 
+@app.get("/build-info")
+def build_info():
+    """Expose non-sensitive release identity for deployment verification."""
+    return {
+        "product": "PROVENYXIS",
+        "version": os.getenv("PROVENYXIS_VERSION", app.version or "unknown"),
+        "commit": os.getenv("RENDER_GIT_COMMIT", os.getenv("PROVENYXIS_COMMIT", "unknown")),
+        "build_id": os.getenv("PROVENYXIS_BUILD_ID", "local"),
+        "build_timestamp": os.getenv("PROVENYXIS_BUILD_TIMESTAMP", "unknown"),
+    }
+
+
 @app.post("/v1/documents")
 async def upload_document(request: Request):
     payload = await request.body()

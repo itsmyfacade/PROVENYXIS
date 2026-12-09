@@ -16,3 +16,41 @@ jobs:
       - run: ruff check src tests scripts
       - run: python -m compileall -q src
       - run: pytest -q
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[dev,documents]"
+      - run: python -m playwright install --with-deps chromium
+      - name: Seed isolated browser workspace
+        shell: bash
+        run: |
+          export PYTHONPATH=src
+          export ATLAS_PUBLIC_DEMO=1
+          export ATLAS_DB_PATH="$RUNNER_TEMP/provenyxis.sqlite3"
+          python scripts/seed_public_demo.py
+      - name: Start isolated API
+        shell: bash
+        run: |
+          export PYTHONPATH=src
+          export ATLAS_PUBLIC_DEMO=1
+          export ATLAS_DB_PATH="$RUNNER_TEMP/provenyxis.sqlite3"
+          export ATLAS_FRONTEND_DIR="$GITHUB_WORKSPACE/frontend"
+          nohup python -m uvicorn atlas.api:app --host 127.0.0.1 --port 8103 > "$RUNNER_TEMP/provenyxis-api.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/provenyxis-api.pid"
+          for i in {1..30}; do curl --fail --silent http://127.0.0.1:8103/health && exit 0; sleep 1; done
+          cat "$RUNNER_TEMP/provenyxis-api.log"
+          exit 1
+      - run: python scripts/browser_acceptance.py
+      - run: python scripts/theme_acceptance.py
+      - run: python scripts/security_acceptance.py
+      - if: always()
+        shell: bash
+        run: |
+          if [ -f "$RUNNER_TEMP/provenyxis-api.pid" ]; then kill "$(cat "$RUNNER_TEMP/provenyxis-api.pid")" || true; fi
+          if [ -f "$RUNNER_TEMP/provenyxis-api.log" ]; then cat "$RUNNER_TEMP/provenyxis-api.log"; fi
