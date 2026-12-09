@@ -47,6 +47,24 @@ complete. The historical artifact covers 6,000 pretrained strategy evaluations;
 lexical, deterministic baselines, OCR, authorization, and insufficiency
 evaluations require separate compatible execution and artifacts.
 
+## Corrected deterministic enterprise artifact
+
+The Founder-run corrected deterministic artifact was inspected without rerun:
+`data/runtime/corrected-deterministic-2000.json`. Its SHA-256 is
+`bfdbf3f0f060d3729e639343498d930d8be388e292bbfa9938fad06022e942ad`.
+It contains 2,000 manifest-prefix cases, 1,800 eligible answerable non-OCR
+cases, 200 OCR-labelled cases reported as blocked, and 5,400 completed
+evaluations across BM25, deterministic dense, and deterministic hybrid. The
+run completed in 78.415 seconds with zero failed strategy evaluations.
+
+The `--max-cases 2000` selection is manifest-order truncation: all 1,500
+development and 500 validation cases are selected, while all 500 held-out
+cases are excluded. The selected set contains no zero-target, authorization,
+or insufficiency cases. Exact coverage is recorded in
+`docs/CORRECTED_BENCHMARK_COVERAGE.md`; this result is not full corrected
+enterprise acceptance and is not combined with the historical pretrained
+artifact.
+
 ## Corrected-runner execution boundary
 
 `scripts/run_corrected_benchmark.py` now emits stage progress, writes atomic

@@ -59,6 +59,23 @@ Run the remaining compatible corrected-manifest strategies with stable case-leve
 - `scripts/run_corrected_benchmark.py` now reports stages, writes atomic checkpoints, persists per-case rows during execution, records failures, supports `--max-cases`, and supports `--database` to reuse a compatible existing index.
 - Corrected V2 case IDs match `data/runtime/enterprise-pretrained.sqlite3`; they do not match `data/runtime/multiformat-v2.sqlite3`, so the latter must not be used for corrected-manifest scoring without an explicit identity reconciliation.
 
+## Corrected deterministic artifact reconciliation
+
+- `data/runtime/corrected-deterministic-2000.json` was independently inspected after the Founder-run benchmark; SHA-256 is `bfdbf3f0f060d3729e639343498d930d8be388e292bbfa9938fad06022e942ad`.
+- The artifact contains 2,000 manifest-prefix cases: 1,500 development and 500 validation; all 500 held-out cases are excluded by `cases[:max_cases]`.
+- It contains 1,800 completed answerable non-OCR cases for each of BM25, deterministic dense, and deterministic hybrid, for 5,400 completed strategy evaluations, plus 200 OCR-labelled cases reported as blocked.
+- The selected prefix contains no authorization, insufficiency, or zero-target cases. Those specialized evaluations remain outstanding.
+- Exact case/category/partition coverage is recorded in `docs/CORRECTED_BENCHMARK_COVERAGE.md`.
+
+## Current acceptance boundary
+
+The corrected deterministic artifact is verified evidence of a completed
+development-plus-validation run, not full six-strategy enterprise acceptance.
+Corrected pretrained execution, OCR, authorization, insufficiency evaluation,
+source-grounded Finance and Legal workflows, complete evidence-journey
+acceptance, and clean-checkout/product distribution validation remain separate
+requirements unless their own artifacts are produced.
+
 ## Phase 06A implementation evidence
 
 - `src/atlas/store.py` now supports durable job attempts, availability times, leases, stages, atomic claims, completion and bounded retry state.
