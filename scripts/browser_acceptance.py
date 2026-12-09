@@ -1,4 +1,4 @@
-"""Direct Playwright acceptance for the ATLAS workbench."""
+"""Direct Playwright acceptance for the PROVENYXIS workbench."""
 
 from __future__ import annotations
 

@@ -165,6 +165,18 @@ def ui():
     return FileResponse(frontend_dir / "index.html")
 
 
+@app.get("/styles.css")
+def styles():
+    frontend_dir = Path(os.getenv("ATLAS_FRONTEND_DIR", str(Path(__file__).parents[2] / "frontend")))
+    return FileResponse(frontend_dir / "styles.css", media_type="text/css")
+
+
+@app.get("/app.js")
+def frontend_script():
+    frontend_dir = Path(os.getenv("ATLAS_FRONTEND_DIR", str(Path(__file__).parents[2] / "frontend")))
+    return FileResponse(frontend_dir / "app.js", media_type="application/javascript")
+
+
 @app.get("/provenyxis-mark.svg")
 def brand_mark():
     frontend_dir = Path(os.getenv("ATLAS_FRONTEND_DIR", str(Path(__file__).parents[2] / "frontend")))
