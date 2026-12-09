@@ -76,8 +76,16 @@ jobs:
           } finally { if (-not $installedProcess.HasExited) { Stop-Process -Id $installedProcess.Id -Force } }
           $uninstaller = Join-Path $installRoot "unins000.exe"
           if (-not (Test-Path $uninstaller)) { throw "Installer did not create an uninstaller" }
-          Start-Process -FilePath $uninstaller -ArgumentList "/VERYSILENT", "/NORESTART" -Wait
-          if (Test-Path $installedExe) { throw "Uninstall left the application executable behind" }
+          $uninstallProcess = Start-Process -FilePath $uninstaller -ArgumentList "/VERYSILENT", "/NORESTART" -Wait -PassThru
+          if ($uninstallProcess.ExitCode -ne 0) { throw "Uninstaller failed with exit code $($uninstallProcess.ExitCode)" }
+          $removed = $false
+          1..30 | ForEach-Object {
+            if (-not $removed) {
+              $removed = -not (Test-Path $installedExe)
+              if (-not $removed) { Start-Sleep -Milliseconds 500 }
+            }
+          }
+          if (-not $removed) { throw "Uninstall did not remove the application executable within the acceptance timeout" }
       - shell: pwsh
         run: |
           $version = $env:GITHUB_REF_NAME.TrimStart('v')
