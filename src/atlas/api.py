@@ -215,6 +215,38 @@ def documents(request: Request):
     return {"documents": store.list_documents()}
 
 
+@app.get("/v1/overview")
+def overview(request: Request):
+    """Return operational workspace data, kept separate from research metrics."""
+    access_policy(request)
+    records = store.list_documents()
+    versions = sum(len(store.list_versions(document["document_id"])) for document in records)
+    chunks = store.active_chunks(access_policy="public")
+    jobs = store.list_jobs()
+    type_distribution: dict[str, int] = {}
+    for document in records:
+        type_distribution[document["document_type"]] = type_distribution.get(document["document_type"], 0) + 1
+    recent_documents = sorted(
+        records,
+        key=lambda document: max(
+            (version.get("created_at", "") for version in store.list_versions(document["document_id"])),
+            default="",
+        ),
+        reverse=True,
+    )[:5]
+    return {
+        "documents": len(records),
+        "versions": versions,
+        "active_chunks": len(chunks),
+        "jobs": len(jobs),
+        "failed_jobs": sum(job["status"] == "failed" for job in jobs),
+        "processing_jobs": sum(job["status"] in {"processing", "queued", "retry"} for job in jobs),
+        "document_types": type_distribution,
+        "recent_documents": recent_documents,
+        "refreshed_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    }
+
+
 @app.get("/v1/documents/{document_id}")
 def document_detail(document_id: str, request: Request):
     policy = access_policy(request)
@@ -253,12 +285,18 @@ def benchmarks(request: Request):
     access_policy(request)
     runtime = Path(os.getenv("ATLAS_RUNTIME_DIR", "data/runtime"))
     artifacts = []
-    for path in sorted(runtime.glob("*benchmark*.json")):
+    patterns = ("*benchmark*.json", "*pretrained*.json", "specialized-evaluations*.json", "*lineage-audit*.json")
+    paths = sorted({path for pattern in patterns for path in runtime.glob(pattern)})
+    for path in paths:
         try:
             payload = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
-        artifacts.append({"name": path.name, "summary": payload.get("summary", payload.get("metrics", {})), "path": path.name})
+        strategies = payload.get("strategies", {})
+        summary = payload.get("summary", payload.get("metrics", {}))
+        if strategies:
+            summary = {name: {key: value for key, value in detail.items() if key in {"attempted", "completed", "failed", "blocked", "metrics"}} for name, detail in strategies.items()}
+        artifacts.append({"name": path.name, "status": payload.get("status", "unknown"), "dataset": payload.get("dataset"), "cases": payload.get("cases", payload.get("cases_selected")), "elapsed_seconds": payload.get("elapsed_seconds"), "summary": summary, "path": path.name})
     return {"artifacts": artifacts}
 
 

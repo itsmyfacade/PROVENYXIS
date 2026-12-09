@@ -22,7 +22,7 @@ def main() -> None:
         page.locator("#theme-select").wait_for(state="visible")
         page.select_option("#theme-select", "midnight")
         assert page.evaluate("document.documentElement.dataset.theme") == "midnight"
-        page.screenshot(path=str(output / "overview-midnight.png"), full_page=False)
+        page.screenshot(path=str(output / "system-midnight.png"), full_page=False)
         page.reload(wait_until="domcontentloaded")
         assert page.evaluate("localStorage.getItem('provenyxis-theme')") == "midnight"
         page.locator("[data-view='system']").click()
@@ -33,7 +33,7 @@ def main() -> None:
         page.locator("#mobile-menu").click()
         assert page.locator("#sidebar.open").count() == 1
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-        page.screenshot(path=str(output / "overview-graphite-mobile.png"), full_page=False)
+        page.screenshot(path=str(output / "system-graphite-mobile.png"), full_page=False)
         page.close()
         browser.close()
         if errors:

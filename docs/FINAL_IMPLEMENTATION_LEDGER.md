@@ -1,6 +1,6 @@
 # PROVENYXIS Final Implementation Ledger
 
-Canonical ledger for Final Implementation Phase, Execution 02 of 05. Statuses are evidence-based and distinguish local validation, public deployment validation, CI execution, research execution, and external blockers.
+Canonical ledger for Final Implementation Phase, Execution 03 of 05. Statuses are evidence-based and distinguish local validation, public deployment validation, CI execution, research execution, and external blockers.
 
 | ID | Scope | Requirement | Implementation | Status | Acceptance command / evidence | Remaining action |
 |---|---|---|---|---|---|---|
@@ -34,6 +34,11 @@ Canonical ledger for Final Implementation Phase, Execution 02 of 05. Statuses ar
 | LEG-01 | 02 | Source-grounded Legal | `src/atlas/business.py`, `src/atlas/api.py`, `frontend/index.html`, `frontend/app.js` | VERIFIED | Two versioned agreement fixture returned one added and one removed change with exact version/chunk references; API/browser acceptance passed | Expand clause normalization edge cases |
 | UX-01 | 03 | Eleven-view workbench | `frontend/index.html`, `frontend/app.js` | VERIFIED | Local/public browser acceptance passed | Continue functional depth |
 | UX-02 | 03 | Theme persistence and responsive shell | `scripts/theme_acceptance.py`, CSS | VERIFIED | Theme acceptance passed with screenshots | Add system appearance-change coverage |
+| UX-03 | 03 | Operational overview metrics | `src/atlas/api.py`, `frontend/app.js` | VERIFIED | Disposable seeded runtime: `/v1/overview` returned 3 documents, 4 versions, 3 active chunks, 4 jobs; browser assertion verified rendered version/chunk/job metrics | None for current scope |
+| UX-04 | 03 | Evidence journey source inspection | `frontend/app.js`, `scripts/browser_acceptance.py` | VERIFIED | Browser acceptance navigated retrieval result → Inspect source → document details and verified readable version/source state | Expand historical/unauthorized evidence fixtures |
+| UX-05 | 03 | Structured benchmark laboratory | `src/atlas/api.py`, `frontend/app.js` | VERIFIED | Local browser acceptance rendered `corrected-pretrained-2000-v2.json` and completed strategy summaries without raw JSON as the primary view | Add explicit lineage limitation copy in a later product pass |
+| UX-06 | 03 | Targeted accessibility and responsive acceptance | `scripts/accessibility_acceptance.py`, `scripts/theme_acceptance.py` | VERIFIED | Local Playwright acceptance passed labels, accessible names, focus visibility, drawer Escape, overflow, reduced-motion media rule, themes and screenshots | Full WCAG audit remains out of scope |
+| CI-03 | 03 | Maintained GitHub Actions runtime | `.github/workflows/ci.yml` | IMPLEMENTED_UNVERIFIED | Workflow updated to `actions/checkout@v5` and `actions/setup-python@v6`; hosted run pending push | Verify actual hosted run conclusion |
 | REL-01 | 04 | Windows release artifact | `.github/workflows/desktop-release.yml` | IMPLEMENTED_UNVERIFIED | Historical preview.12 exists; new build not yet produced | Run corrected tagged workflow |
 | REL-02 | 04 | Installer | Desktop release tooling | NOT_STARTED | No installer artifact | Select/install maintained installer tooling |
 | REL-03 | 04 | Public release synchronization | Render/GitHub | PARTIAL | Git push succeeded; Render latest build identity pending | Reauthorize Render/GitHub connector or use dashboard |
@@ -53,3 +58,11 @@ Canonical ledger for Final Implementation Phase, Execution 02 of 05. Statuses ar
 - Execution 02 evidence: exact lineage audit produced 0/1,500 mappings; corrected pretrained artifact completed 5,400 evaluations across three actual pretrained strategies in 357.268 seconds; specialized artifact completed 200 OCR, 150 authorization, and 150 insufficient-evidence cases.
 - Execution 02 source-grounded workflows now use extracted active/versioned evidence, Decimal-style deterministic parsing, exact source references, and explicit human-review boundaries.
 - Current external blockers: public Render revision verification remains pending; macOS cancellation reason unavailable through the connector; native GUI, installer and complete clean-checkout acceptance remain unverified.
+
+## Execution 03 checkpoint
+
+- Local source changes add the API-backed `/v1/overview` operational endpoint, readable document/version/benchmark/system rendering, retrieval-result source inspection, URL-hash navigation, and targeted accessibility acceptance.
+- Local validation passed: `33 passed`, Ruff, Python compilation, JavaScript syntax, and `git diff --check`.
+- Disposable seeded runtime acceptance passed: browser navigation/retrieval/source inspection/Finance/Legal/benchmark assertions, theme persistence, adversarial XSS, accessibility labels/focus/drawer/overflow/reduced-motion checks. Artifacts: `data/runtime/execution03-browser/`.
+- Screenshots inspected: `overview-desktop.png`, `overview-mobile.png`, `system-midnight.png`, and `system-graphite-mobile.png`; filenames now match the displayed System route.
+- Workflow action references are updated to maintained checkout/setup-python majors; hosted verification is pending the reviewed push.

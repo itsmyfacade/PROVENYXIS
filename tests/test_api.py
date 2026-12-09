@@ -9,6 +9,7 @@ def test_health():
         "/readiness",
         "/build-info",
         "/v1/documents",
+        "/v1/overview",
         "/v1/retrieve",
         "/v1/evidence/{chunk_id}",
         "/v1/jobs/{job_id}",

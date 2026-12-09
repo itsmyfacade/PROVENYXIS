@@ -20,18 +20,21 @@ def main() -> None:
         page.goto(f"{base_url}/ui", wait_until="networkidle")
         assert page.title() == "PROVENYXIS · Evidence Workbench"
         assert page.locator("#overview-health").inner_text() == "ok"
+        assert page.locator("#version-count").inner_text()
+        assert page.locator("#chunk-count").inner_text()
+        assert page.locator("#job-count").inner_text()
         page.screenshot(path=str(output / "overview-desktop.png"), full_page=True)
         page.get_by_role("button", name="Document library").click()
         assert page.locator("#documents").count() == 1
         page.get_by_role("button", name="Document details").click()
         page.get_by_role("button", name="Load details").click()
-        page.wait_for_function("document.querySelector('#detail-result').textContent.includes('document_id')")
+        page.wait_for_function("document.querySelector('#detail-result').textContent.includes('Versions')")
         page.get_by_role("button", name="Extraction inspector").click()
         page.get_by_role("button", name="Inspect extracted evidence").click()
         page.wait_for_function("document.querySelector('#extraction-result').textContent.length > 0")
         page.get_by_role("button", name="Version history").click()
         page.get_by_role("button", name="Load versions").click()
-        page.wait_for_function("document.querySelector('#versions-result').textContent.includes('versions')")
+        page.wait_for_function("document.querySelector('#versions-result').textContent.length > 0")
         page.get_by_role("button", name="Processing monitor").click()
         page.get_by_role("button", name="Refresh jobs").click()
         page.wait_for_function("document.querySelector('#jobs-result').textContent.length > 0")
@@ -39,19 +42,29 @@ def main() -> None:
         page.get_by_role("button", name="Retrieve evidence").click()
         page.wait_for_function("document.querySelector('#search-status').textContent.includes('result')")
         assert "result" in page.locator("#search-status").inner_text()
+        page.get_by_role("button", name="Inspect source").first.click()
+        assert page.locator("#details.active").count() == 1
+        assert "Versions" in page.locator("#detail-result").inner_text()
         page.get_by_role("button", name="Finance").click()
         page.get_by_role("button", name="Calculate variance").click()
         page.wait_for_function("document.querySelector('#finance-result').textContent.length > 0")
         finance_text = page.locator("#finance-result").inner_text()
         assert "Variance:" in finance_text, finance_text
+        assert "Budget:" in finance_text, finance_text
+        assert "Actual:" in finance_text, finance_text
+        assert "Sources:" in finance_text, finance_text
         page.get_by_role("button", name="Legal").click()
         page.get_by_role("button", name="Compare versions").click()
         page.wait_for_function("document.querySelector('#legal-result').textContent.length > 0")
         legal_text = page.locator("#legal-result").inner_text()
         assert "Added:" in legal_text, legal_text
+        assert "Audit clause added" in legal_text, legal_text
         page.get_by_role("button", name="Benchmark").click()
         page.get_by_role("button", name="Load artifacts").click()
-        page.wait_for_function("document.querySelector('#benchmark-result').textContent.length > 0")
+        page.wait_for_function("document.querySelector('#benchmark-result').textContent.includes('corrected-pretrained-2000-v2.json')")
+        benchmark_text = page.locator("#benchmark-result").inner_text()
+        assert "corrected-pretrained-2000-v2.json" in benchmark_text, benchmark_text
+        assert "completed" in benchmark_text.lower()
         page.get_by_role("button", name="System health").click()
         assert page.locator("#system-result").inner_text()
         page.set_viewport_size({"width": 390, "height": 844})
