@@ -26,11 +26,64 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: Confirm packaging prerequisites
+      - name: Install packaging dependencies
         shell: bash
         run: |
           set -euo pipefail
           python -m pip install --upgrade pip
-          python -m pip install pyinstaller
+          python -m pip install -e ".[documents,desktop]"
           pyinstaller --version
           test -f desktop/PROVENYXIS.spec
+      - name: Write diagnostic build identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -c 'import json,os,datetime; print(json.dumps({"product":"PROVENYXIS","version":"0.1.0-preview.17","commit":os.environ["GITHUB_SHA"],"build_id":os.environ["GITHUB_RUN_ID"],"build_timestamp":datetime.datetime.now(datetime.UTC).isoformat()}))' > frontend/build-info.json
+      - name: Build canonical macOS iconset
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p frontend/provenyxis.iconset
+          sips -z 16 16 frontend/provenyxis-mark-32.png --out frontend/provenyxis.iconset/icon_16x16.png >/dev/null
+          sips -z 32 32 frontend/provenyxis-mark-32.png --out frontend/provenyxis.iconset/icon_16x16@2x.png >/dev/null
+          sips -z 32 32 frontend/provenyxis-mark-32.png --out frontend/provenyxis.iconset/icon_32x32.png >/dev/null
+          sips -z 64 64 frontend/provenyxis-mark-64.png --out frontend/provenyxis.iconset/icon_32x32@2x.png >/dev/null
+          sips -z 128 128 frontend/provenyxis-mark-128.png --out frontend/provenyxis.iconset/icon_128x128.png >/dev/null
+          sips -z 256 256 frontend/provenyxis-mark-256.png --out frontend/provenyxis.iconset/icon_128x128@2x.png >/dev/null
+          iconutil -c icns frontend/provenyxis.iconset -o frontend/provenyxis.icns
+      - name: Build native macOS BUNDLE
+        shell: bash
+        run: pyinstaller --noconfirm --clean desktop/PROVENYXIS.spec
+      - name: Validate and smoke-test native app
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d dist/PROVENYXIS.app
+          plutil -lint dist/PROVENYXIS.app/Contents/Info.plist
+          test "$(plutil -extract CFBundleShortVersionString raw -o - dist/PROVENYXIS.app/Contents/Info.plist)" = "0.1.0"
+          test "$(plutil -extract CFBundleVersion raw -o - dist/PROVENYXIS.app/Contents/Info.plist)" = "0.1.0.17"
+          test "$(plutil -extract ProvenyxisReleaseVersion raw -o - dist/PROVENYXIS.app/Contents/Info.plist)" = "0.1.0-preview.17"
+          test -f dist/PROVENYXIS.app/Contents/Resources/provenyxis.icns
+          file dist/PROVENYXIS.app/Contents/MacOS/PROVENYXIS
+          otool -hv dist/PROVENYXIS.app/Contents/MacOS/PROVENYXIS
+          export PROVENYXIS_SMOKE_ONLY=1
+          export PROVENYXIS_SMOKE_PORT=18102
+          export PROVENYXIS_SMOKE_HOLD_SECONDS=3
+          export PROVENYXIS_WORKSPACE="$RUNNER_TEMP/provenyxis-workspace"
+          dist/PROVENYXIS.app/Contents/MacOS/PROVENYXIS &
+          PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do curl --fail --silent http://127.0.0.1:18102/health && exit 0; sleep 0.5; done
+          exit 1
+      - name: Package diagnostic artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          ditto -c -k --sequesterRsrc --keepParent dist/PROVENYXIS.app PROVENYXIS-0.1.0-preview.17-macos-arm64.zip
+          shasum -a 256 PROVENYXIS-0.1.0-preview.17-macos-arm64.zip > PROVENYXIS-0.1.0-preview.17-macos-arm64.zip.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: provenyxis-macos-arm64-diagnostic
+          path: |
+            PROVENYXIS-0.1.0-preview.17-macos-arm64.zip
+            PROVENYXIS-0.1.0-preview.17-macos-arm64.zip.sha256
