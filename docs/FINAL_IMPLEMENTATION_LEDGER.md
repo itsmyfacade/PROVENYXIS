@@ -12,7 +12,7 @@ Canonical ledger for Final Implementation Phase, Execution 03 of 05. Statuses ar
 | FND-06 | 01 | Master completion ledger | `docs/FINAL_IMPLEMENTATION_LEDGER.md` | VERIFIED | This ledger | Update after each execution |
 | PUB-01 | 01 | Public service health/readiness | Render service | VERIFIED | Public `/health`, `/readiness` return 200 | Continue revision verification |
 | PUB-02 | 01 | Public frontend security correction | `frontend/app.js`, `scripts/security_acceptance.py` | VERIFIED | Public Playwright adversarial test passed; no injected element executed | None for current revision |
-| PUB-03 | 01 | Public service runs latest source commit | Render configuration | PARTIAL | Public `/build-info` reports executable code commit `0c293ef8583773de7764201ae4e6fbe2a422f4a2`; remote HEAD is docs-only commit `89cd293f21c2c79fe21ce75a3a6991e16e5abedc` | Allow/verify the docs-only auto-deploy before claiming exact HEAD convergence |
+| PUB-03 | 01 | Public service runs latest source commit | Render configuration | VERIFIED | Public `/build-info` reports executable code commit `03df982f78b4f0d52b9b28fe9f1b0a3e1feb0c64`; `/health` and `/readiness` pass | None for current revision |
 | SEC-01 | 01 | Dynamic text rendered safely | `frontend/app.js` | VERIFIED | Source scan plus adversarial browser acceptance | Expand upload/path traversal tests |
 | SEC-02 | 01 | Public uploads denied | `src/atlas/api.py` | VERIFIED | Existing hosted behavior and browser/API checks | None |
 | DESK-01 | 01 | Desktop dependency declaration | `pyproject.toml` desktop extra | VERIFIED | `pyinstaller` and `pywebview` declared | Local install/build |
@@ -38,7 +38,7 @@ Canonical ledger for Final Implementation Phase, Execution 03 of 05. Statuses ar
 | UX-04 | 03 | Evidence journey source inspection | `frontend/app.js`, `scripts/browser_acceptance.py` | VERIFIED | Browser acceptance navigated retrieval result → Inspect source → document details and verified readable version/source state | Expand historical/unauthorized evidence fixtures |
 | UX-05 | 03 | Structured benchmark laboratory | `src/atlas/api.py`, `frontend/app.js` | VERIFIED | Local browser acceptance rendered `corrected-pretrained-2000-v2.json` and completed strategy summaries without raw JSON as the primary view | Add explicit lineage limitation copy in a later product pass |
 | UX-06 | 03 | Targeted accessibility and responsive acceptance | `scripts/accessibility_acceptance.py`, `scripts/theme_acceptance.py` | VERIFIED | Local Playwright acceptance passed labels, accessible names, focus visibility, drawer Escape, overflow, reduced-motion media rule, themes and screenshots | Full WCAG audit remains out of scope |
-| CI-03 | 03 | Maintained GitHub Actions runtime | `.github/workflows/ci.yml` | IMPLEMENTED_UNVERIFIED | Workflow updated to `actions/checkout@v5` and `actions/setup-python@v6`; hosted run pending push | Verify actual hosted run conclusion |
+| CI-03 | 03 | Maintained GitHub Actions runtime | `.github/workflows/ci.yml` | VERIFIED | Run `48275775621`: Python job `148205025489` and browser job `148205025949` succeeded; browser, theme, security, and accessibility steps all executed | None for current workflow |
 | REL-01 | 04 | Windows release artifact | `.github/workflows/desktop-release.yml` | IMPLEMENTED_UNVERIFIED | Historical preview.12 exists; new build not yet produced | Run corrected tagged workflow |
 | REL-02 | 04 | Installer | Desktop release tooling | NOT_STARTED | No installer artifact | Select/install maintained installer tooling |
 | REL-03 | 04 | Public release synchronization | Render/GitHub | PARTIAL | Git push succeeded; Render latest build identity pending | Reauthorize Render/GitHub connector or use dashboard |
@@ -66,3 +66,6 @@ Canonical ledger for Final Implementation Phase, Execution 03 of 05. Statuses ar
 - Disposable seeded runtime acceptance passed: browser navigation/retrieval/source inspection/Finance/Legal/benchmark assertions, theme persistence, adversarial XSS, accessibility labels/focus/drawer/overflow/reduced-motion checks. Artifacts: `data/runtime/execution03-browser/`.
 - Screenshots inspected: `overview-desktop.png`, `overview-mobile.png`, `system-midnight.png`, and `system-graphite-mobile.png`; filenames now match the displayed System route.
 - Workflow action references are updated to maintained checkout/setup-python majors; hosted verification is pending the reviewed push.
+- Reviewed code commit `82e2c76b68bceddd65424ae07b97341edc71cf2f` and clean-checkout acceptance correction `03df982f78b4f0d52b9b28fe9f1b0a3e1feb0c64` are pushed to `main`.
+- Public deployment now reports `03df982f78b4f0d52b9b28fe9f1b0a3e1feb0c64` from `/build-info`; external browser/theme/security/accessibility acceptance passed against `https://provenyxis-public-demo.onrender.com`.
+- Hosted CI run `48275775621` passed: Python `148205025489`, browser `148205025949`.
