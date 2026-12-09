@@ -12,7 +12,7 @@ Canonical ledger for Final Implementation Phase, Execution 02 of 05. Statuses ar
 | FND-06 | 01 | Master completion ledger | `docs/FINAL_IMPLEMENTATION_LEDGER.md` | VERIFIED | This ledger | Update after each execution |
 | PUB-01 | 01 | Public service health/readiness | Render service | VERIFIED | Public `/health`, `/readiness` return 200 | Continue revision verification |
 | PUB-02 | 01 | Public frontend security correction | `frontend/app.js`, `scripts/security_acceptance.py` | VERIFIED | Public Playwright adversarial test passed; no injected element executed | None for current revision |
-| PUB-03 | 01 | Public service runs latest source commit | Render configuration | VERIFIED | Public `/build-info` reports commit `0c293ef8583773de7764201ae4e6fbe2a422f4a2`; `/health` and `/readiness` return 200 | Continue rollback monitoring |
+| PUB-03 | 01 | Public service runs latest source commit | Render configuration | PARTIAL | Public `/build-info` reports executable code commit `0c293ef8583773de7764201ae4e6fbe2a422f4a2`; remote HEAD is docs-only commit `89cd293f21c2c79fe21ce75a3a6991e16e5abedc` | Allow/verify the docs-only auto-deploy before claiming exact HEAD convergence |
 | SEC-01 | 01 | Dynamic text rendered safely | `frontend/app.js` | VERIFIED | Source scan plus adversarial browser acceptance | Expand upload/path traversal tests |
 | SEC-02 | 01 | Public uploads denied | `src/atlas/api.py` | VERIFIED | Existing hosted behavior and browser/API checks | None |
 | DESK-01 | 01 | Desktop dependency declaration | `pyproject.toml` desktop extra | VERIFIED | `pyinstaller` and `pywebview` declared | Local install/build |
@@ -41,7 +41,7 @@ Canonical ledger for Final Implementation Phase, Execution 02 of 05. Statuses ar
 
 ## Execution 01 checkpoint
 
-- Current local and remote source revision: `0c293ef8583773de7764201ae4e6fbe2a422f4a2`.
+- Current local and remote source revision: `89cd293f21c2c79fe21ce75a3a6991e16e5abedc`.
 - Verified local regression: 31 passed.
 - Verified local seeded browser/theme/security acceptance; responsive CSS now constrains document overflow on mobile.
 - Verified local Windows packaged executable smoke: loopback readiness and clean termination.
@@ -49,7 +49,7 @@ Canonical ledger for Final Implementation Phase, Execution 02 of 05. Statuses ar
 - Verified public browser/theme/security acceptance against deployed revision `3f6e262`.
 - CI browser failure root cause: the workflow installed `.[dev,documents]` while Playwright was declared separately in the `browser` extra; GitHub log showed `/opt/.../python: No module named playwright`.
 - Corrected CI dependency installation in commit `812c29e`; run `48265374452` then exposed a real mobile horizontal-overflow defect. Commit `0ccfead70323344bf0b516fbcb148f476fdab6fb` adds the responsive overflow correction; run `48266639846` passed both Python and browser jobs, including theme and security acceptance.
-- Public deployment now reports the pushed Execution 02 commit through `/build-info`. Fresh external browser/theme/security acceptance passed. Source-grounded public Finance and Legal endpoints returned the expected Northstar variance and version changes. Verified public demonstration queries include: budget/actual → `demo_budget.txt`; invoice status → `demo_invoice.csv`; renewal/notice → `demo_agreement.md`.
+- Public deployment reports the pushed executable Execution 02 commit `0c293ef8583773de7764201ae4e6fbe2a422f4a2`; the latest remote commit `89cd293` is documentation-only and has not yet been observed publicly. Fresh external browser/theme/security acceptance passed. Source-grounded public Finance and Legal endpoints returned the expected Northstar variance and version changes. Verified public demonstration queries include: budget/actual → `demo_budget.txt`; invoice status → `demo_invoice.csv`; renewal/notice → `demo_agreement.md`.
 - Execution 02 evidence: exact lineage audit produced 0/1,500 mappings; corrected pretrained artifact completed 5,400 evaluations across three actual pretrained strategies in 357.268 seconds; specialized artifact completed 200 OCR, 150 authorization, and 150 insufficient-evidence cases.
 - Execution 02 source-grounded workflows now use extracted active/versioned evidence, Decimal-style deterministic parsing, exact source references, and explicit human-review boundaries.
 - Current external blockers: public Render revision verification remains pending; macOS cancellation reason unavailable through the connector; native GUI, installer and complete clean-checkout acceptance remain unverified.
