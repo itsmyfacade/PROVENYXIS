@@ -34,7 +34,11 @@ jobs:
                 Start-Sleep -Milliseconds 500
               }
             }
-            if (-not $ready) { throw "Packaged PROVENYXIS executable did not become ready" }
+            if (-not $ready) {
+              $diagnostics = "$env:RUNNER_TEMP\provenyxis-workspace\startup-error.log"
+              if (Test-Path $diagnostics) { Get-Content $diagnostics }
+              throw "Packaged PROVENYXIS executable did not become ready"
+            }
           } finally { if (-not $process.HasExited) { Stop-Process -Id $process.Id -Force } }
       - shell: pwsh
         run: |

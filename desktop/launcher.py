@@ -45,28 +45,29 @@ def _seed_sample_workspace(store: AtlasStore) -> None:
 def main() -> None:
     root = _resource_root()
     workspace = _workspace()
-    os.environ.setdefault("ATLAS_DB_PATH", str(workspace / "provenyxis.sqlite3"))
-    os.environ.setdefault("ATLAS_FRONTEND_DIR", str(root / "frontend"))
-    store = AtlasStore(os.environ["ATLAS_DB_PATH"])
-    if os.getenv("PROVENYXIS_SAMPLE_WORKSPACE", "0") == "1":
-        _seed_sample_workspace(store)
-    port = int(os.getenv("PROVENYXIS_SMOKE_PORT", "0")) or _free_port()
-    # Import after environment setup so the packaged process uses its workspace
-    # database and bundled frontend. Passing the app object avoids uvicorn's
-    # string-import configuration and the invalid app_dir keyword that caused
-    # the Windows preview crash.
-    from atlas.api import app
-
-    config = Config(app, host="127.0.0.1", port=port, log_level="warning")
-    server = Server(config)
-    thread = threading.Thread(target=server.run, daemon=True)
-    thread.start()
-    deadline = time.time() + 15
-    while not server.started and time.time() < deadline:
-        time.sleep(0.05)
-    if not server.started:
-        raise RuntimeError("PROVENYXIS local backend did not become ready")
+    server = None
+    thread = None
     try:
+        os.environ.setdefault("ATLAS_DB_PATH", str(workspace / "provenyxis.sqlite3"))
+        os.environ.setdefault("ATLAS_FRONTEND_DIR", str(root / "frontend"))
+        store = AtlasStore(os.environ["ATLAS_DB_PATH"])
+        if os.getenv("PROVENYXIS_SAMPLE_WORKSPACE", "0") == "1":
+            _seed_sample_workspace(store)
+        port = int(os.getenv("PROVENYXIS_SMOKE_PORT", "0")) or _free_port()
+        # Import after environment setup so the packaged process uses its
+        # workspace database and bundled frontend. Passing the app object avoids
+        # the invalid app_dir keyword that caused the Windows preview crash.
+        from atlas.api import app
+
+        config = Config(app, host="127.0.0.1", port=port, log_level="warning")
+        server = Server(config)
+        thread = threading.Thread(target=server.run, daemon=True)
+        thread.start()
+        deadline = time.time() + 15
+        while not server.started and time.time() < deadline:
+            time.sleep(0.05)
+        if not server.started:
+            raise RuntimeError("PROVENYXIS local backend did not become ready")
         if os.getenv("PROVENYXIS_SMOKE_ONLY", "0") == "1":
             from urllib.request import urlopen
 
@@ -78,9 +79,14 @@ def main() -> None:
 
         webview.create_window("PROVENYXIS", f"http://127.0.0.1:{port}/ui", width=1440, height=960, min_size=(1024, 700))
         webview.start()
+    except BaseException as exc:
+        (workspace / "startup-error.log").write_text(f"{type(exc).__name__}: {exc}\n", encoding="utf-8")
+        raise
     finally:
-        server.should_exit = True
-        thread.join(timeout=5)
+        if server is not None:
+            server.should_exit = True
+        if thread is not None:
+            thread.join(timeout=5)
 
 
 if __name__ == "__main__":
