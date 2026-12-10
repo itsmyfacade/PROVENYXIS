@@ -114,7 +114,7 @@ jobs:
           $installer = Get-ChildItem "dist\installer\PROVENYXIS-*-windows-x64-setup.exe" | Select-Object -First 1
           Copy-Item $installer.FullName ".\$($installer.Name)"
           Get-FileHash $installer.FullName -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $($installer.Name)" } | Out-File ".\$($installer.Name).sha256" -Encoding ascii
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: provenyxis-windows-x64
           path: |
@@ -270,7 +270,7 @@ jobs:
           trap 'kill "$PID" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do curl --fail --silent http://127.0.0.1:18104/health && exit 0; sleep 0.5; done
           exit 1
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: provenyxis-macos-${{ matrix.arch }}
           path: |
