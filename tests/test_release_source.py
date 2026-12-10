@@ -96,3 +96,6 @@ def test_publication_attribution_gate_is_explicit():
     assert "AUTHORS.md" in readme
     assert "Project-authored material is licensed under AGPL-3.0-only" in about
     assert (root / "LICENSE").read_text(encoding="utf-8").startswith("                    GNU AFFERO GENERAL PUBLIC LICENSE")
+    app = (root / "frontend" / "app.js").read_text(encoding="utf-8")
+    assert "about-source" in app
+    assert "github.com/itsmyfacade/PROVENYXIS/tree/${commit}" in app

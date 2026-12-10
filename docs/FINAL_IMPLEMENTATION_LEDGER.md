@@ -194,3 +194,11 @@ Canonical ledger for Final Implementation Phase maintenance work. Statuses are e
 - Hosted validation passed: `atlas-ci` run `48470229810` completed Python and browser jobs successfully, including Playwright installation, browser, theme, security and accessibility acceptance. macOS diagnostic run `48470229767` also completed successfully on the native runner.
 - Read-only public deployment check passed after synchronization: `/health`, `/readiness`, `/build-info`, and `/ui` returned 200; `/build-info` reported commit `8f027373f827aeec50d3df8a6f43bf65a69c1e3a`; a real BM25 query `budget actual` returned source `demo_budget.txt`, document `doc-381dc347d096c6de`, version `doc-381dc347d096-v381dc347d096`, and chunk `fa1abb1948aeb1ded4642514`.
 - Current table reconciliation: 56 requirements — 46 VERIFIED, 4 IMPLEMENTED_UNVERIFIED, 6 PARTIAL, 0 BLOCKED_EXTERNAL, 0 NOT_STARTED, 0 FAILED. Historical checkpoint counts above remain unchanged as historical records.
+
+## Public source publication gate checkpoint
+
+- Audited all 24 reachable version tags. Every `v0.1.0-preview.1` through `.24` tag predates the effective `LICENSE`; the current source tree at `main` is licensed, but historical tag-level source grants are not retroactively present.
+- Audited the GitHub release listing: nine prereleases currently expose assets (`.4`, `.11`, `.12`, `.15`, `.16`, `.17`, `.21`, `.22`, `.24` as listed in `docs/compliance/PUBLIC_SOURCE_GATE.md`); preview.4 is an ATLAS-branded legacy ZIP, and older binary releases lack the current preview.24 inventory gate.
+- Current reachable Git objects contain no tracked databases, credential patterns, private keys, model weights, release binaries, personal documents or disposable AEGIS checkout. Ignored local runtime/cache paths remain excluded.
+- Added `docs/compliance/PUBLIC_SOURCE_GATE.md` and an exact deployed-commit source link in the About view. Repository visibility remains private; anonymous Corresponding Source access cannot be verified until visibility is authorized.
+- Public source disposition remains **BLOCKED** pending Founder decisions on historical release treatment, visibility, third-party artifact clearance and repository security controls. This is separate from trusted desktop distribution, which remains unsigned/unnotarized.

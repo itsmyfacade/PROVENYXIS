@@ -63,3 +63,7 @@ Current disposition: **TECHNICALLY PREPARED; NOT AUTHORIZED FOR PUBLIC
 PUBLICATION**. Ownership and license activation are complete. Third-party
 clearance, repository visibility, platform signing and update-feed trust remain
 open.
+
+Historical tag and release exposure is tracked separately in
+`docs/compliance/PUBLIC_SOURCE_GATE.md`. The current source line is not treated
+as clearing legacy unlicensed-at-tag revisions or unverified binary previews.
