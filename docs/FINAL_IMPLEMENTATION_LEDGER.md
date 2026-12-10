@@ -229,3 +229,16 @@ Canonical ledger for Final Implementation Phase maintenance work. Statuses are e
   binary withdrawal: the repository is still private, and direct Founder
   verification of repository security settings and eventual visibility remains
   required.
+
+## Public-source launch preparation checkpoint
+
+- Before the visibility change, the release workflow was audited and its
+  automatic release publication on `v*` tag pushes was disabled. Tag pushes
+  may still build validation artifacts, but cannot publish a GitHub release.
+  Publication now requires manual workflow dispatch with
+  `publish_release=true`, the approved repository variable
+  `PROVENYXIS_PUBLIC_BINARY_RELEASES=approved`, and both platform jobs passing.
+- Workflow-level permissions are read-only; release-job write permission is
+  scoped to the release job.
+- The source repository remains private pending the final public checks and
+  GitHub security-setting verification authorized by the Founder.
