@@ -23,7 +23,7 @@ jobs:
           python3 --version
           xcode-select -p
       - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Install packaging dependencies
