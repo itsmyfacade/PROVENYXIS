@@ -35,6 +35,14 @@ signing-key and distribution arrangement exists. A private signing key must be
 provided through the CI secret store or an external release signer; it must not
 be committed to this repository.
 
+Production consumers must call `fetch_manifest(..., require_signature=True)` and
+stage with `require_signature=True` plus an explicit trusted-key map. The
+updater then refuses unsigned metadata before download staging, while retaining
+atomic staging, size/hash checks, expiry checks, channel isolation and
+downgrade protection. Trusted-key maps are external configuration so rotation
+and revocation do not require embedding private keys or changing application
+source.
+
 `scripts/sign_update_manifest.py` prepares a signed manifest from a key file
 outside the repository. It refuses keys inside the checkout and never prints
 key material. This is signing infrastructure, not proof that production trust
@@ -71,3 +79,9 @@ removed by the updater.
 Installer-managed Windows installations remain installed through the normal
 Windows installer/uninstaller. Portable installations require the user to
 replace the extracted directory after reviewing the release checksum.
+
+The fail-closed `scripts/release_gate.py` command is the publication boundary.
+It requires canonical identity, an artifact inventory, SBOM and notices, a
+signed update manifest, independently verified platform signatures and explicit
+Founder authorization before returning success. `--report-only` is available
+for readiness reporting and never authorizes publication.

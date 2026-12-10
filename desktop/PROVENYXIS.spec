@@ -29,6 +29,35 @@ bundle_short_version = release_version.split("-", 1)[0]
 bundle_version = f"{bundle_short_version}.{preview_number}"
 mac_icon = project / "frontend" / "provenyxis.icns"
 
+
+def _windows_version_file() -> Path:
+    """Create ignored PyInstaller metadata for a named Windows executable."""
+    parts = tuple(int(part) if part.isdigit() else 0 for part in bundle_short_version.split("."))
+    file_version = (parts + (0, 0, 0, 0))[:4]
+    path = project / "build" / "provenyxis-version-info.txt"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        "VSVersionInfo(\n"
+        f"  ffi=FixedFileInfo(filevers={file_version}, prodvers={file_version}, "
+        "mask=0x3f, flags=0x0, OS=0x40004, fileType=0x1, subtype=0x0, date=(0, 0)),\n"
+        "  kids=[\n"
+        "    StringFileInfo([StringTable('040904B0',[\n"
+        "      StringStruct('CompanyName', 'PROVENYXIS'),\n"
+        "      StringStruct('FileDescription', 'PROVENYXIS Evidence Retrieval'),\n"
+        "      StringStruct('FileVersion', '" + release_version + "'),\n"
+        "      StringStruct('InternalName', 'PROVENYXIS.exe'),\n"
+        "      StringStruct('OriginalFilename', 'PROVENYXIS.exe'),\n"
+        "      StringStruct('ProductName', 'PROVENYXIS'),\n"
+        "      StringStruct('ProductVersion', '" + release_version + "'),\n"
+        "      StringStruct('LegalCopyright', 'Copyright © 2026 Oneidy Constanza-Garcia'),\n"
+        "    ])]),\n"
+        "    VarFileInfo([VarStruct('Translation', [1033, 1200])])\n"
+        "  ]\n"
+        ")\n",
+        encoding="utf-8",
+    )
+    return path
+
 a = Analysis(
     [str(project / "desktop" / "launcher.py")],
     pathex=[str(project / "src")],
@@ -44,6 +73,7 @@ exe = EXE(
     a.datas,
     name="PROVENYXIS",
     icon=str(mac_icon if sys.platform == "darwin" and mac_icon.exists() else project / "frontend" / "provenyxis.ico"),
+    version=str(_windows_version_file()) if sys.platform == "win32" else None,
     debug=False,
     strip=False,
     upx=False,

@@ -84,6 +84,29 @@ def test_ed25519_manifest_signature_is_verified_without_private_key_storage(tmp_
     assert not signed.verify_signature({"other": public})
 
 
+def test_strict_manifest_and_staging_require_a_trusted_signature(tmp_path):
+    import base64
+
+    private = Ed25519PrivateKey.generate()
+    unsigned = manifest(tmp_path)
+    payload = json.loads(json.dumps(unsigned.__dict__))
+    payload["signature"] = {
+        "algorithm": "ed25519",
+        "key_id": "fixture",
+        "value": base64.b64encode(private.sign(unsigned.payload_bytes())).decode("ascii"),
+    }
+    signed = UpdateManifest.from_dict(payload)
+    with pytest.raises(UpdateError, match="signature"):
+        stage_artifact(unsigned, tmp_path / "unsigned", require_signature=True, trusted_keys={"fixture": private.public_key().public_bytes_raw()})
+    staged = stage_artifact(
+        signed,
+        tmp_path / "signed",
+        require_signature=True,
+        trusted_keys={"fixture": private.public_key().public_bytes_raw()},
+    )
+    assert staged.read_bytes() == b"installer"
+
+
 def test_expiry_target_and_downgrade_guards(tmp_path):
     item = manifest(tmp_path)
     assert item.matches_target("windows", "x64")

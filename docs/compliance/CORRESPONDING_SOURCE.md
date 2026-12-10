@@ -13,11 +13,11 @@ instructions, migration/configuration templates, SBOM and applicable notices.
 Do not include private workspaces, model caches, credentials or the protected
 AEGIS repository.
 
-The preview.24 source revision is tag `v0.1.0-preview.24` at commit
-`7b9631b4d46b9391e1b779231d5d9dba8cc75a93`. The repository is currently
-private, so public Corresponding Source access for that historical preview is
-not yet active. When visibility is authorized, the source URL must be the
-matching tag, not an unrelated current branch revision.
+Historical preview source records remain tied to their original tags and
+commits. The current source repository is public; future desktop distributions
+must identify the exact source commit, build instructions, SBOM and applicable
+notices for the distributed artifact. Historical tags and withdrawn binary
+records are not rewritten.
 
 ## Network-hosted versions
 

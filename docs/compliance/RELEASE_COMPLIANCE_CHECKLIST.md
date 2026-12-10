@@ -7,6 +7,8 @@
 - [ ] Model revisions, hashes, cards and license texts are pinned.
 - [ ] Complete Python/JavaScript/Rust/native SBOM is generated.
 - [ ] Third-party notices are included in source and each artifact.
+- [x] Artifact-level inventory tooling records file hashes, native-file scope and SBOM/notice references.
+- [x] A fail-closed release gate reports source identity, artifact, manifest, platform-signing and Founder-approval status.
 - [ ] Generated datasets and model caches are excluded from normal source control.
 - [ ] Artifact checksums are generated.
 - [ ] Security and dependency scans pass.
