@@ -242,3 +242,23 @@ Canonical ledger for Final Implementation Phase maintenance work. Statuses are e
   scoped to the release job.
 - The source repository remains private pending the final public checks and
   GitHub security-setting verification authorized by the Founder.
+
+## Public source launch checkpoint
+
+- The Founder-authorized repository visibility change is now reflected by
+  GitHub as public. Anonymous verification returned the exact main commit
+  `d1ce9791d5d55018af7348ab382e48e5ff591a2c`, all 24 historical tags, the
+  AGPL license, README, SECURITY policy and Corresponding Source record.
+- Anonymous release listing exposes no releases. Representative URLs for the
+  retained draft assets returned HTTP 404, consistent with the full prior
+  52-asset anonymous check. No historical binary was republished.
+- Secret scanning, push protection, Dependabot security updates and main
+  branch protection were enabled and verified through the GitHub API. Required
+  checks are `python` and `browser`; one pull-request approval, conversation
+  resolution, linear history, and no force-push/deletion are enforced.
+- Added a least-privilege CodeQL Python workflow. Its protected-branch merge
+  and first public execution remain pending; this is not labeled VERIFIED yet.
+- The hosted demo reports the same source commit and passes health/readiness,
+  but its build metadata still reports `build_id=local` and
+  `build_timestamp=unknown`; this remains a deployment-observability
+  limitation, not a source-publication blocker.

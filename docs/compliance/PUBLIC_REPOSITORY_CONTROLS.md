@@ -1,47 +1,43 @@
 # Public repository controls
 
 This checklist distinguishes repository configuration that is verified from
-controls that require direct Founder action. It does not change repository
-visibility.
+controls that require direct Founder action.
 
 ## Verified current state
 
 - Repository: `itsmyfacade/PROVENYXIS`.
-- Visibility: private.
+- Visibility: public, authorized on 2026-12-10.
 - Default branch: `main`.
 - `SECURITY.md`, contributor guidance, PR template and issue templates exist.
 - CI workflows exist for Python/browser validation, release quality, desktop
-  packaging and macOS diagnostics.
+  packaging, macOS diagnostics and CodeQL Python analysis.
 - Current source history scan found no credential patterns or private runtime
   artifacts.
+- AGPL-3.0-only is present and anonymously readable.
+- The nine historical releases are drafts with 52 retained assets; anonymous
+  asset checks returned HTTP 404.
 
-## Required before public visibility
+## Verified GitHub controls
 
-Configure and verify in GitHub repository settings:
+- `main` branch protection is enabled.
+- Required checks are `python` and `browser`.
+- One approving pull-request review is required, with stale-review dismissal
+  and last-push approval.
+- Conversation resolution and linear history are required.
+- Force pushes and branch deletion are disabled.
+- Secret scanning, push protection and Dependabot security updates are enabled.
+- Workflow-level permissions are read-only by default; release write permission
+  is scoped to the gated release job.
+- CodeQL Python analysis is defined in `.github/workflows/codeql.yml` with
+  `security-events: write` limited to its analysis job.
 
-- Branch protection or ruleset for `main`.
-- Required `atlas-ci` status checks: Python and browser jobs.
-- Pull-request review requirement and no direct force-push policy.
-- Secret scanning and push protection.
-- Dependabot alerts and security updates.
-- Dependency review for pull requests where available.
-- Actions least-privilege default permissions and approved actions policy.
-- Release permissions limited to approved maintainers/workflows.
-- Private vulnerability reporting enabled if available.
+## Remaining settings to verify or enable directly
 
-The authorized connector did not expose read-only confirmation for these
-settings. They are therefore **NOT VERIFIED**, not presumed disabled or enabled.
-
-## Publication sequence
-
-1. Founder approves the historical withdrawal list in
-   `HISTORICAL_RELEASE_DISPOSITION.md`.
-2. Founder removes or withdraws the listed downloadable assets through GitHub's
-   release controls without deleting tags.
-3. Founder enables and verifies the controls above.
-4. Founder changes repository visibility to public.
-5. Anonymous checks verify the exact source link from the hosted demo and the
-   current source tag/commit.
+- Dependency-review enforcement is not configured as a required status check.
+- Private vulnerability reporting was not exposed by the inspected API and
+  should be confirmed in the repository Security settings.
+- CodeQL workflow execution on the public repository is pending the protected
+  branch merge of this workflow.
 
 Trusted desktop distribution remains separate: unsigned Windows and
 unnotarized macOS artifacts must not be advertised as trusted downloads.
