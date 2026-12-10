@@ -262,3 +262,20 @@ Canonical ledger for Final Implementation Phase maintenance work. Statuses are e
   but its build metadata still reports `build_id=local` and
   `build_timestamp=unknown`; this remains a deployment-observability
   limitation, not a source-publication blocker.
+
+## Trusted distribution and dependency-review checkpoint
+
+- Revalidated merged main at `af456f4c2e41a6df87a1f13bdd0b7d3a8c27e3d4`.
+  PR #5 is merged and CodeQL is present on main. No merge or governance change
+  was performed in this execution.
+- Added `.github/workflows/dependency-review.yml` using the official
+  `actions/dependency-review-action` v5.0.1 pinned to immutable commit
+  `bbc44d14a204704ccc493733616cd1e93a0321ec`. It runs only for pull requests
+  targeting `main`, requests read-only contents and pull-request permissions,
+  fails on newly introduced moderate-or-higher runtime vulnerabilities, and
+  performs license checks without treating them as legal clearance.
+- Public/private documentation was reconciled. Historical checkpoint entries
+  remain historical; current public-source status is recorded as verified.
+- Windows Authenticode, macOS Developer ID/notarization, artifact-level legal
+  clearance, production updater trust and native graphical acceptance remain
+  separate unresolved gates.
