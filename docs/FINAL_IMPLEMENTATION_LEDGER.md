@@ -147,3 +147,12 @@ Canonical ledger for Final Implementation Phase maintenance work. Statuses are e
 - Reviewed code commit `82e2c76b68bceddd65424ae07b97341edc71cf2f` and clean-checkout acceptance correction `03df982f78b4f0d52b9b28fe9f1b0a3e1feb0c64` are pushed to `main`.
 - Public deployment now reports `03df982f78b4f0d52b9b28fe9f1b0a3e1feb0c64` from `/build-info`; external browser/theme/security/accessibility acceptance passed against `https://provenyxis-public-demo.onrender.com`.
 - Hosted CI run `48275775621` passed: Python `148205025489`, browser `148205025949`.
+
+## Distribution licensing cleanup checkpoint
+
+- Reviewed source commit `1eee521da671e293278ad2f2a204e59db9ec1e0f` removed PyMuPDF from the production `documents` extra while retaining it only in `dev` for legacy fixture-generation utilities. Production extraction uses `pypdf`, `pdfplumber`, `pypdfium2`, and Tesseract; no production `fitz` import remains.
+- Added a stdlib-only PDF fixture generator for release acceptance, a regression test for the extras boundary, and a Windows PyInstaller archive gate that rejects PyMuPDF/fitz and model-weight entries in the clean release package.
+- Corrected SBOM and notice generators so release metadata records the actual application version, source commit, and artifact scope instead of a dependency-loop value.
+- Local validation: `46 passed`, Ruff, compilation, workflow YAML parsing, `git diff --check`, and stdlib PDF extraction acceptance passed.
+- Tag `v0.1.0-preview.23` was pushed at the reviewed cleanup source. Hosted run `48446998900` completed the Windows archive inventory and macOS ARM64 native BUNDLE/runtime tests successfully, but its release job failed because the artifact download layout differed from the manifest's hardcoded path. Follow-up commit `8a1f79a1d1e1f202fb37178439ff3fcbb5ff8253` changes the release step to locate the downloaded portable ZIP robustly; a new tagged run is required before publication can be accepted.
+- Current status remains `PUB-04 PARTIAL` until the corrected release job publishes a verified artifact and the Founder resolves governing-license, model/OCR/native redistribution, and signing decisions.
