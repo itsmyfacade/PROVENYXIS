@@ -1,8 +1,11 @@
 # PROVENYXIS Architecture
 
-PROVENYXIS is the current product name. The `provenyxis` Python package,
-API paths and environment variables remain compatibility identifiers until a
-versioned migration proves persisted-workspace and AEGIS compatibility.
+PROVENYXIS is the canonical current product identity. The `provenyxis` Python
+package, API paths and environment variables are the active namespace. The
+stable `POST /v1/retrieve` endpoint remains the supported AEGIS retrieval
+contract. Historical workspaces and persisted evidence are supported through
+explicit, non-destructive migration and recovery behavior; historical records
+and immutable release history are not rewritten.
 
 Browser -> FastAPI -> ingestion/retrieval services -> SQLite provenance store.
 

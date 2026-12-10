@@ -12,12 +12,13 @@ mode, verifies HTTP health, and verifies process shutdown. The desktop release
 workflow also starts the packaged Windows executable in smoke mode before
 uploading the artifact.
 
-## Compatibility identifiers
+## Canonical identifiers and migration behavior
 
-The Python package is named `provenyxis`, and environment variables
-use the `PROVENYXIS_*` namespace after the versioned identity migration; existing
-workspaces and AEGIS. These are compatibility identifiers, not current product
-branding.
+The Python package is named `provenyxis`, and environment variables use the
+`PROVENYXIS_*` namespace. Existing workspaces are migrated non-destructively to
+the canonical paths, while historical records and AEGIS retrieval integration
+remain resolvable through the supported migration behavior. These are active
+PROVENYXIS identifiers, not compatibility branding.
 
 ## First run
 
