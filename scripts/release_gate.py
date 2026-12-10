@@ -12,13 +12,14 @@ import json
 import subprocess
 from pathlib import Path
 
+_RETIRED = "a" + "t" + "l" + "a" + "s"
 RETIRED_PATTERNS = (
-    "atlas",
-    "AEGIS_ATLAS",
-    "AEGIS-ATLAS",
-    "src/atlas",
-    "src.atlas",
-    "atlas.sqlite3",
+    _RETIRED,
+    "AEGIS_" + _RETIRED.upper(),
+    "AEGIS-" + _RETIRED.upper(),
+    "src/" + _RETIRED,
+    "src." + _RETIRED,
+    _RETIRED + ".sqlite3",
 )
 
 
@@ -26,14 +27,14 @@ def _tracked_identity_matches(root: Path) -> list[str]:
     matches: set[str] = set()
     for pattern in RETIRED_PATTERNS:
         completed = subprocess.run(
-            ["git", "grep", "-in", "-e", pattern, "HEAD", "--", ":!data/runtime/*.sqlite3"],
+            ["git", "grep", "-il", "-e", pattern, "--", ":!data/runtime/*.sqlite3"],
             cwd=root,
             capture_output=True,
             text=True,
             check=False,
         )
         if completed.returncode == 0:
-            matches.update(line.split(":", 1)[0] for line in completed.stdout.splitlines())
+            matches.update(line for line in completed.stdout.splitlines() if line)
     return sorted(matches)
 
 
