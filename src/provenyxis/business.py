@@ -7,7 +7,7 @@ from decimal import Decimal, InvalidOperation
 from difflib import SequenceMatcher
 from typing import Any
 
-from .store import AtlasStore
+from .store import ProvenyxisStore
 
 MONEY = r"(?P<amount>-?\d[\d,]*(?:\.\d{1,2})?)"
 
@@ -36,7 +36,7 @@ def _money_fact(chunk: dict[str, Any], label: str, patterns: tuple[str, ...]) ->
     return None
 
 
-def finance_analysis(store: AtlasStore, project: str | None = None, department: str | None = None, access_policy: str = "public") -> dict[str, Any]:
+def finance_analysis(store: ProvenyxisStore, project: str | None = None, department: str | None = None, access_policy: str = "public") -> dict[str, Any]:
     chunks = store.active_chunks(department=department, project=project, access_policy=access_policy)
     records = [{"text": chunk.text, "chunk_id": chunk.chunk_id, "document_id": chunk.document_id, "version_id": chunk.version_id, "source": chunk.source.__dict__} for chunk in chunks]
     facts: list[dict[str, Any]] = []
@@ -73,7 +73,7 @@ def finance_analysis(store: AtlasStore, project: str | None = None, department: 
     return result
 
 
-def legal_analysis(store: AtlasStore, document_id: str, previous_version_id: str | None = None, current_version_id: str | None = None, access_policy: str = "public") -> dict[str, Any]:
+def legal_analysis(store: ProvenyxisStore, document_id: str, previous_version_id: str | None = None, current_version_id: str | None = None, access_policy: str = "public") -> dict[str, Any]:
     versions = store.list_versions(document_id)
     if not versions:
         raise ValueError("document not found")

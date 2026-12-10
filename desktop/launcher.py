@@ -27,7 +27,7 @@ def _workspace() -> Path:
 
 
 def _seed_sample_workspace(store) -> None:
-    from atlas.ingest import ingest_bytes
+    from provenyxis.ingest import ingest_bytes
 
     if store.list_documents():
         return
@@ -53,20 +53,20 @@ def main() -> None:
     thread_errors: list[BaseException] = []
     try:
         workspace = _workspace()
-        os.environ.setdefault("ATLAS_DB_PATH", str(workspace / "provenyxis.sqlite3"))
-        os.environ.setdefault("ATLAS_FRONTEND_DIR", str(root / "frontend"))
+        os.environ.setdefault("PROVENYXIS_DB_PATH", str(workspace / "provenyxis.sqlite3"))
+        os.environ.setdefault("PROVENYXIS_FRONTEND_DIR", str(root / "frontend"))
         from uvicorn import Config, Server
 
-        from atlas.store import AtlasStore
+        from provenyxis.store import ProvenyxisStore
 
-        store = AtlasStore(os.environ["ATLAS_DB_PATH"])
+        store = ProvenyxisStore(os.environ["PROVENYXIS_DB_PATH"])
         if os.getenv("PROVENYXIS_SAMPLE_WORKSPACE", "0") == "1":
             _seed_sample_workspace(store)
         port = int(os.getenv("PROVENYXIS_SMOKE_PORT", "0")) or _free_port()
         # Import after environment setup so the packaged process uses its
         # workspace database and bundled frontend. Passing the app object avoids
         # the invalid app_dir keyword that caused the Windows preview crash.
-        from atlas.api import app
+        from provenyxis.api import app
 
         # Frozen applications do not ship uvicorn's external logging
         # configuration module. Disable that lookup and keep the embedded

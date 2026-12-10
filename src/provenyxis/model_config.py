@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def model_cache_root() -> Path:
-    configured = os.getenv("ATLAS_MODEL_CACHE")
+    configured = os.getenv("PROVENYXIS_MODEL_CACHE")
     if configured:
         return Path(configured).expanduser().resolve()
     hf_home = os.getenv("HF_HOME")
@@ -20,7 +20,7 @@ def model_cache_root() -> Path:
         return project_cache
     local_app_data = os.getenv("LOCALAPPDATA")
     if local_app_data:
-        return Path(local_app_data) / "ATLAS" / "model-cache"
+        return Path(local_app_data) / "PROVENYXIS" / "model-cache"
     return project_cache
 
 

@@ -1,4 +1,4 @@
-"""Run standalone ATLAS, standalone AEGIS, or connected investigations."""
+"""Run standalone PROVENYXIS, standalone AEGIS, or connected investigations."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ AEGIS_DEFAULT = Path(
 )
 
 
-def atlas_demo(base_url: str, question: str) -> dict:
+def provenyxis_demo(base_url: str, question: str) -> dict:
     response = httpx.post(
         f"{base_url.rstrip('/')}/v1/retrieve",
         json={"query": question, "mode": "hybrid", "top_k": 4},
@@ -27,7 +27,7 @@ def atlas_demo(base_url: str, question: str) -> dict:
     response.raise_for_status()
     payload = response.json()
     return {
-        "mode": "atlas",
+        "mode": "provenyxis",
         "query": question,
         "result_count": len(payload.get("results", [])),
         "results": [
@@ -64,7 +64,7 @@ def aegis_demo(base_url: str | None, question: str, scenario_id: str, aegis_root
     env["DEMO_SCENARIO"] = scenario_id or ""
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     if base_url:
-        env["AEGIS_ATLAS_URL"] = base_url
+        env["AEGIS_PROVENYXIS_URL"] = base_url
     completed = subprocess.run(
         # The disposable checkout must be the subprocess working directory.  Using
         # the protected AEGIS checkout here puts its ``src`` package at sys.path[0]
@@ -76,14 +76,14 @@ def aegis_demo(base_url: str | None, question: str, scenario_id: str, aegis_root
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=("atlas", "aegis", "connected"), default="atlas", help="execution boundary: ATLAS retrieval, standalone AEGIS, or connected AEGIS-ATLAS")
-    parser.add_argument("--url", default=os.getenv("ATLAS_URL", "http://127.0.0.1:8100"))
+    parser.add_argument("--mode", choices=("provenyxis", "aegis", "connected"), default="provenyxis", help="execution boundary: PROVENYXIS retrieval, standalone AEGIS, or connected AEGIS-PROVENYXIS")
+    parser.add_argument("--url", default=os.getenv("PROVENYXIS_URL", "http://127.0.0.1:8100"))
     parser.add_argument("--question", default="What evidence explains the budget variance?")
     parser.add_argument("--scenario-id", default=None)
     parser.add_argument("--aegis-root", type=Path, default=AEGIS_DEFAULT)
     args = parser.parse_args()
-    if args.mode == "atlas":
-        result = atlas_demo(args.url, args.question)
+    if args.mode == "provenyxis":
+        result = provenyxis_demo(args.url, args.question)
     elif args.mode == "aegis":
         result = aegis_demo(None, args.question, args.scenario_id, args.aegis_root)
     else:

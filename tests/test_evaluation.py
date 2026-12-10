@@ -1,6 +1,6 @@
 import math
 
-from atlas.evaluate import metrics
+from provenyxis.evaluate import metrics
 
 
 def test_metrics_support_multiple_relevant_documents():

@@ -17,8 +17,8 @@ from pathlib import Path
 
 import httpx
 
-from atlas.ingest import ingest_bytes
-from atlas.store import AtlasStore
+from provenyxis.ingest import ingest_bytes
+from provenyxis.store import ProvenyxisStore
 
 ROOT = Path(__file__).resolve().parents[1]
 AEGIS_ROOT = Path(os.getenv("AEGIS_ROOT", r"D:\Desktop\Artificial Intelligence\Projects\RAG AI Evidence-Grounded Intelligence System\AEGIS"))
@@ -39,7 +39,7 @@ def snapshot_database(source: Path, target: Path) -> None:
 
 def seed_legal_acceptance_fixture(database: Path) -> str:
     """Ensure the disposable host snapshot has two versions for browser Legal acceptance."""
-    store = AtlasStore(database)
+    store = ProvenyxisStore(database)
     legal_documents = [document for document in store.list_documents() if document["department"] == "legal"]
     if not legal_documents:
         raise RuntimeError("host acceptance fixture requires an existing legal document")
@@ -104,51 +104,51 @@ def write_sanitized_acceptance_artifact(answerable: dict, insufficient: dict) ->
 
 
 def main() -> int:
-    port = int(os.getenv("ATLAS_ACCEPTANCE_PORT", "8100"))
-    scenario_id = os.getenv("ATLAS_ACCEPTANCE_SCENARIO", "SCN-001")
-    run_dir = Path(tempfile.mkdtemp(prefix="atlas-host-acceptance-"))
-    database = run_dir / "atlas.sqlite3"
-    snapshot_database(ROOT / "data" / "runtime" / "atlas.sqlite3", database)
+    port = int(os.getenv("PROVENYXIS_ACCEPTANCE_PORT", "8100"))
+    scenario_id = os.getenv("PROVENYXIS_ACCEPTANCE_SCENARIO", "SCN-001")
+    run_dir = Path(tempfile.mkdtemp(prefix="provenyxis-host-acceptance-"))
+    database = run_dir / "provenyxis.sqlite3"
+    snapshot_database(ROOT / "data" / "runtime" / "provenyxis.sqlite3", database)
     seed_legal_acceptance_fixture(database)
     python = Path(sys.executable)
     aegis_python = AEGIS_ROOT / ".venv" / "Scripts" / "python.exe"
     if not aegis_python.exists():
         aegis_python = python
     env = os.environ.copy()
-    env.update({"ATLAS_DB_PATH": str(database), "ATLAS_URL": f"http://127.0.0.1:{port}", "HF_HOME": str(ROOT / ".model-cache"), "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1", "AEGIS_PYTHON": str(aegis_python), "AEGIS_DATABASE_PATH": str(AEGIS_ROOT / "data" / "aegis.db")})
+    env.update({"PROVENYXIS_DB_PATH": str(database), "PROVENYXIS_URL": f"http://127.0.0.1:{port}", "HF_HOME": str(ROOT / ".model-cache"), "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1", "AEGIS_PYTHON": str(aegis_python), "AEGIS_DATABASE_PATH": str(AEGIS_ROOT / "data" / "aegis.db")})
     server = None
     stdout_handle = stderr_handle = None
     try:
         run_stage("regression", [str(python), "-m", "pytest", "-q", "-o", f"cache_dir={run_dir / 'pytest-cache'}"], env, ROOT, run_dir, 120)
         run_stage("release-tests", [str(python), "-m", "pytest", "-q", "tests/test_release_source.py", "-o", f"cache_dir={run_dir / 'release-pytest-cache'}"], env, ROOT, run_dir, 60)
         run_stage("models", [str(python), "scripts/model_acceptance.py"], env, ROOT, run_dir, 120)
-        stdout_handle = (run_dir / "atlas.stdout.log").open("w", encoding="utf-8")
-        stderr_handle = (run_dir / "atlas.stderr.log").open("w", encoding="utf-8")
-        server = subprocess.Popen([str(python), "-m", "uvicorn", "src.atlas.api:app", "--host", "127.0.0.1", "--port", str(port)], cwd=ROOT, env=env, stdout=stdout_handle, stderr=stderr_handle)
+        stdout_handle = (run_dir / "provenyxis.stdout.log").open("w", encoding="utf-8")
+        stderr_handle = (run_dir / "provenyxis.stderr.log").open("w", encoding="utf-8")
+        server = subprocess.Popen([str(python), "-m", "uvicorn", "src.provenyxis.api:app", "--host", "127.0.0.1", "--port", str(port)], cwd=ROOT, env=env, stdout=stdout_handle, stderr=stderr_handle)
         ready = False
         for _ in range(40):
             if server.poll() is not None:
-                raise RuntimeError(f"ATLAS exited during startup with code {server.returncode}")
+                raise RuntimeError(f"PROVENYXIS exited during startup with code {server.returncode}")
             try:
-                ready = httpx.get(f"{env['ATLAS_URL']}/health", timeout=2).json().get("status") == "ok"
+                ready = httpx.get(f"{env['PROVENYXIS_URL']}/health", timeout=2).json().get("status") == "ok"
             except (httpx.HTTPError, ValueError):
                 time.sleep(0.5)
             if ready:
                 break
         if not ready:
-            raise RuntimeError("ATLAS readiness timeout")
+            raise RuntimeError("PROVENYXIS readiness timeout")
         browser_env = env.copy()
-        browser_env.update({"ATLAS_BROWSER_URL": env["ATLAS_URL"], "ATLAS_BROWSER_ARTIFACTS": str(ROOT / "data" / "runtime" / "browser-acceptance")})
+        browser_env.update({"PROVENYXIS_BROWSER_URL": env["PROVENYXIS_URL"], "PROVENYXIS_BROWSER_ARTIFACTS": str(ROOT / "data" / "runtime" / "browser-acceptance")})
         run_stage("browser", [str(python), "scripts/browser_acceptance.py"], browser_env, ROOT, run_dir, 180)
-        fixture_filename = "atlas-only-incident-unique.txt"
-        fixture = b"ATLAS-ONLY FACT: the Northstar ledger export failed because the cobalt reconciliation token expired at 14:37 UTC. This synthetic document is the only source for the connected acceptance fact."
-        response = httpx.post(f"{env['ATLAS_URL']}/v1/documents", content=fixture, headers={"x-filename": fixture_filename, "x-department": "finance", "x-project": "northstar", "x-document-type": "incident"}, timeout=10)
+        fixture_filename = "provenyxis-only-incident-unique.txt"
+        fixture = b"PROVENYXIS-ONLY FACT: the Northstar ledger export failed because the cobalt reconciliation token expired at 14:37 UTC. This synthetic document is the only source for the connected acceptance fact."
+        response = httpx.post(f"{env['PROVENYXIS_URL']}/v1/documents", content=fixture, headers={"x-filename": fixture_filename, "x-department": "finance", "x-project": "northstar", "x-document-type": "incident"}, timeout=10)
         response.raise_for_status()
-        atlas_result = run_stage("atlas", [str(python), "scripts/run_investigation.py", "--mode", "atlas", "--question", "What evidence explains the budget variance?"], env, ROOT, run_dir, 30)
-        if read_json_stage(atlas_result).get("result_count", 0) < 1:
-            raise RuntimeError("standalone ATLAS returned no evidence")
-        answerable_question = os.getenv("ATLAS_ACCEPTANCE_QUESTION", "Why did the Northstar ledger export fail?")
-        answerable_args = [str(python), "scripts/run_investigation.py", "--mode", "connected", "--url", env["ATLAS_URL"], "--question", answerable_question]
+        provenyxis_result = run_stage("provenyxis", [str(python), "scripts/run_investigation.py", "--mode", "provenyxis", "--question", "What evidence explains the budget variance?"], env, ROOT, run_dir, 30)
+        if read_json_stage(provenyxis_result).get("result_count", 0) < 1:
+            raise RuntimeError("standalone PROVENYXIS returned no evidence")
+        answerable_question = os.getenv("PROVENYXIS_ACCEPTANCE_QUESTION", "Why did the Northstar ledger export fail?")
+        answerable_args = [str(python), "scripts/run_investigation.py", "--mode", "connected", "--url", env["PROVENYXIS_URL"], "--question", answerable_question]
         if scenario_id:
             answerable_args.extend(["--scenario-id", scenario_id])
         answerable = run_stage("aegis-connected-answerable", answerable_args, env, ROOT, run_dir, 60)
@@ -158,13 +158,13 @@ def main() -> int:
         expected_pair = next((item for item in answerable_payload.get("evidence_pairs", []) if item.get("source_id") == expected_source), None)
         if (answerable_payload.get("status") != "completed" or len(answerable_payload.get("trace", [])) != 5
                 or not answerable_payload.get("citations")
-                or not any(item.startswith("ATLAS-") for item in answerable_payload.get("evidence_ids", []))
+                or not any(item.startswith("PROVENYXIS-") for item in answerable_payload.get("evidence_ids", []))
                 or expected_source not in answerable_payload.get("evidence_sources", [])
                 or not expected_pair or expected_pair.get("evidence_id") not in answerable_payload.get("citations", [])
                 or "cobalt reconciliation token expired at 14:37 UTC" not in answerable_payload.get("answer", "")
                 or str(identity.get("agents", "")).replace("\\", "/").find("_disposable-aegis/src/agents.py") < 0):
             raise RuntimeError(f"connected answerable acceptance failed semantic assertions: {answerable_payload}")
-        insufficient = run_stage("aegis-connected-insufficient", [str(python), "scripts/run_investigation.py", "--mode", "connected", "--url", env["ATLAS_URL"], "--question", "What evidence supports an unknown unsupported event?"], env, ROOT, run_dir, 60)
+        insufficient = run_stage("aegis-connected-insufficient", [str(python), "scripts/run_investigation.py", "--mode", "connected", "--url", env["PROVENYXIS_URL"], "--question", "What evidence supports an unknown unsupported event?"], env, ROOT, run_dir, 60)
         if read_json_stage(insufficient)["result"].get("status") != "insufficient_evidence":
             raise RuntimeError("connected insufficient-evidence case did not abstain")
         artifact = write_sanitized_acceptance_artifact(read_json_stage(answerable), read_json_stage(insufficient))

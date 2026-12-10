@@ -1,7 +1,7 @@
 # OCR distribution review
 
-ATLAS uses the `pytesseract` Python binding and discovers the installed
-Tesseract executable through `ATLAS_TESSERACT_CMD` or the standard Windows path.
+PROVENYXIS uses the `pytesseract` Python binding and discovers the installed
+Tesseract executable through `PROVENYXIS_TESSERACT_CMD` or the standard Windows path.
 
 Verified executable:
 

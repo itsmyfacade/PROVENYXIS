@@ -19,7 +19,7 @@ jobs:
       - run: python -m pip install -e ".[dev,documents]"
       - run: ruff check src tests scripts
       - run: python -c "import ast, pathlib; files=list(pathlib.Path('src').rglob('*.py'))+list(pathlib.Path('scripts').glob('*.py'))+list(pathlib.Path('tests').glob('*.py')); [ast.parse(p.read_text(encoding='utf-8')) for p in files]"
-      - run: pytest -q -o cache_dir=/tmp/atlas-pytest-cache
+      - run: pytest -q -o cache_dir=/tmp/provenyxis-pytest-cache
 
   secret-scan:
     runs-on: ubuntu-latest
@@ -43,7 +43,7 @@ jobs:
       - run: python scripts/generate_python_sbom.py
       - uses: actions/upload-artifact@v4
         with:
-          name: atlas-python-runtime-inventory
+          name: provenyxis-python-runtime-inventory
           path: data/runtime/python-runtime-inventory.json
 
   docker-config:

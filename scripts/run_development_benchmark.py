@@ -3,9 +3,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from atlas.evaluate import evaluate
-from atlas.ingest import ingest_bytes
-from atlas.store import AtlasStore
+from provenyxis.evaluate import evaluate
+from provenyxis.ingest import ingest_bytes
+from provenyxis.store import ProvenyxisStore
 
 ROOT = Path(__file__).parents[1]
 GENERATED = ROOT / "data" / "synthetic" / "development"
@@ -17,7 +17,7 @@ def main():
     cases = json.loads(
         (GENERATED / "evaluation_cases.json").read_text(encoding="utf-8")
     )["cases"]
-    store = AtlasStore(RUNTIME / "development-benchmark.sqlite3")
+    store = ProvenyxisStore(RUNTIME / "development-benchmark.sqlite3")
     for document in manifest["documents"]:
         payload = (GENERATED / document["filename"]).read_bytes()
         ingest_bytes(

@@ -1,4 +1,4 @@
-from atlas.chunk import chunk_text
+from provenyxis.chunk import chunk_text
 
 
 def test_long_evidence_is_split_into_stable_overlapping_chunks():
@@ -9,7 +9,7 @@ def test_long_evidence_is_split_into_stable_overlapping_chunks():
         "doc-long-v1",
         "long-report.txt",
         "finance",
-        "atlas-demo",
+        "provenyxis-demo",
         "report",
         "public",
     )

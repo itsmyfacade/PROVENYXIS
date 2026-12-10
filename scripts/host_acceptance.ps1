@@ -7,10 +7,10 @@ param(
 $ErrorActionPreference = "Stop"
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $python = Join-Path $root ".venv\Scripts\python.exe"
-if (!(Test-Path $python)) { throw "ATLAS virtual environment not found: $python" }
+if (!(Test-Path $python)) { throw "PROVENYXIS virtual environment not found: $python" }
 
-$env:ATLAS_ACCEPTANCE_PORT = [string]$Port
-$env:ATLAS_ACCEPTANCE_QUESTION = $Question
-$env:ATLAS_ACCEPTANCE_SCENARIO = $ScenarioId
+$env:PROVENYXIS_ACCEPTANCE_PORT = [string]$Port
+$env:PROVENYXIS_ACCEPTANCE_QUESTION = $Question
+$env:PROVENYXIS_ACCEPTANCE_SCENARIO = $ScenarioId
 & $python (Join-Path $root "scripts\host_acceptance.py")
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

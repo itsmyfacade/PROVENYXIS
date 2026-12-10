@@ -9,9 +9,9 @@ import json
 import os
 from pathlib import Path
 
-from atlas.extract import extract_bytes
-from atlas.retrieval import RetrievalIndex
-from atlas.store import AtlasStore
+from provenyxis.extract import extract_bytes
+from provenyxis.retrieval import RetrievalIndex
+from provenyxis.store import ProvenyxisStore
 
 ROOT = Path(__file__).parents[1]
 
@@ -53,7 +53,7 @@ def ocr_cases(limit: int) -> dict:
 
 def retrieval_specialized(database: Path, manifest_path: Path, limit: int) -> tuple[dict, dict]:
     cases = json.loads(manifest_path.read_text(encoding="utf-8"))["cases"]
-    store = AtlasStore(database)
+    store = ProvenyxisStore(database)
     chunks = store.active_chunks(access_policy="public")
     index = RetrievalIndex(chunks)
     auth_cases = [case for case in cases if case.get("authorization_required")][:limit]

@@ -6,9 +6,9 @@
 
 PROVENYXIS is an independent educational portfolio project for turning enterprise documents into searchable, provenance-preserving evidence. It is not affiliated with NBCUniversal, Universal Creative, or any employer, and it does not use proprietary employer material.
 
-PROVENYXIS is the current product identity. Earlier ATLAS tags and internal
-`atlas.*` module, database, environment-variable and API identifiers remain as
-compatibility exceptions for existing workspaces and the AEGIS integration.
+PROVENYXIS is the sole current product identity. Historical tags and archival
+records retain their original names, but no retired identifier is supported by
+the active application or AEGIS integration.
 
 ## Authorship and licensing
 
@@ -71,7 +71,7 @@ flowchart LR
 
 The current release is local-first: SQLite is the system of record for document lifecycle metadata and chunks; optional vector services are retrieval accelerators rather than the provenance authority.
 
-Model-enabled runs resolve ".model-cache/hub" through `src/atlas/model_config.py`. Set `ATLAS_MODEL_CACHE` to override it, or set `HF_HOME` to an existing platform cache. Offline acceptance uses `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1`.
+Model-enabled runs resolve ".model-cache/hub" through `src/provenyxis/model_config.py`. Set `PROVENYXIS_MODEL_CACHE` to override it, or set `HF_HOME` to an existing platform cache. Offline acceptance uses `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1`.
 
 ## Document processing lifecycle
 
@@ -90,7 +90,7 @@ Unchanged content is identified by hash. Replacement versions are staged before 
 
 ## Extraction and OCR architecture
 
-Format adapters live under `src/atlas/` and preserve applicable source locations. PDF processing distinguishes native extraction from OCR fallback. Excel preserves workbook/sheet identity and cell references where supported. PowerPoint preserves slide identity and extracted shape text.
+Format adapters live under `src/provenyxis/` and preserve applicable source locations. PDF processing distinguishes native extraction from OCR fallback. Excel preserves workbook/sheet identity and cell references where supported. PowerPoint preserves slide identity and extracted shape text.
 
 OCR requires a real local OCR executable and is therefore environment-dependent. The Python binding alone is not treated as OCR acceptance. Complex table reconstruction is not claimed without supporting validation.
 
@@ -149,7 +149,7 @@ Metrics used by the evaluation runner include Recall@K, Precision@K, Hit@K, MRR 
 sequenceDiagram
   participant S as Supervisor
   participant D as Document research
-  participant A as ATLAS HTTP API
+  participant A as PROVENYXIS HTTP API
   participant O as Operations analysis
   participant Y as Synthesis
   participant V as Evidence verification
@@ -162,7 +162,10 @@ sequenceDiagram
   V-->>S: validated report or abstention
 ```
 
-The disposable integration copy executes the actual five-node graph. A citation compatibility correction accepts both AEGIS-native uppercase IDs and lowercase hexadecimal ATLAS IDs, while exact registry membership and lexical claim-support checks remain enforced. The original AEGIS working tree remains protected and unchanged by this project.
+The disposable integration copy executes the actual five-node graph. Citation
+resolution requires registry membership and lexical claim support for canonical
+PROVENYXIS evidence IDs. The original AEGIS working tree remains protected and
+unchanged except for the separately authorized local integration boundary.
 
 ## Application workbench
 
@@ -182,7 +185,7 @@ Desktop and mobile Playwright acceptance artifacts exist under `data/runtime/bro
 ```powershell
 py -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".[dev,documents]"
-.\.venv\Scripts\python.exe -m uvicorn src.atlas.api:app --host 127.0.0.1 --port 8100
+.\.venv\Scripts\python.exe -m uvicorn src.provenyxis.api:app --host 127.0.0.1 --port 8100
 ```
 
 Open `http://127.0.0.1:8100/ui` or `http://127.0.0.1:8100/docs`.
@@ -190,7 +193,7 @@ Open `http://127.0.0.1:8100/ui` or `http://127.0.0.1:8100/docs`.
 For a disposable API database when the managed checkout is read-only:
 
 ```powershell
-$env:ATLAS_DB_PATH = "$env:TEMP\atlas-demo-atlas.sqlite3"
+$env:PROVENYXIS_DB_PATH = "$env:TEMP\provenyxis-demo.sqlite3"
 ```
 
 ## API examples
@@ -201,12 +204,12 @@ Invoke-RestMethod http://127.0.0.1:8100/v1/retrieve -Method Post `
   -Body '{"query":"budget variance forecast","mode":"hybrid","top_k":5}'
 ```
 
-Python integration is available through `src/atlas/client.py` and the verified example in `scripts/developer_example.py`.
+Python integration is available through `src/provenyxis/client.py` and the verified example in `scripts/developer_example.py`.
 
 ## Interview demonstration
 
 ```powershell
-python scripts/run_investigation.py --mode atlas --question "What evidence explains the budget variance?"
+python scripts/run_investigation.py --mode provenyxis --question "What evidence explains the budget variance?"
 python scripts/run_investigation.py --mode aegis --question "Why would a partner receive HTTP 403 after deployment?" --scenario-id SCN-001
 python scripts/run_investigation.py --mode connected --question "Why would a partner receive HTTP 403 after deployment?" --scenario-id SCN-001
 ```
@@ -217,7 +220,7 @@ For one-command Windows acceptance, run `powershell -ExecutionPolicy Bypass -Fil
 
 ## Repository organization
 
-- `src/atlas/`: API, storage, ingestion, retrieval, auth and models.
+- `src/provenyxis/`: API, storage, ingestion, retrieval, auth and models.
 - `frontend/`: local API-backed workbench.
 - `scripts/`: fixture generation, ingestion, benchmarks, doctor and demos.
 - `tests/`: regression and contract tests.
@@ -264,7 +267,7 @@ feed exists.
 - RRF avoids invalid direct comparison of unlike score scales.
 - Reranking can improve relevance but adds model startup and latency.
 - Deterministic processing keeps the core usable without paid APIs.
-- AEGIS owns investigation reasoning; ATLAS owns document evidence retrieval.
+- AEGIS owns investigation reasoning; PROVENYXIS owns document evidence retrieval.
 
 ## Current limitations
 

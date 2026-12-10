@@ -1,10 +1,10 @@
-from atlas.business import finance_analysis, legal_analysis
-from atlas.ingest import ingest_bytes
-from atlas.store import AtlasStore
+from provenyxis.business import finance_analysis, legal_analysis
+from provenyxis.ingest import ingest_bytes
+from provenyxis.store import ProvenyxisStore
 
 
 def test_finance_analysis_uses_extracted_values_and_provenance(tmp_path):
-    store = AtlasStore(tmp_path / "finance.sqlite3")
+    store = ProvenyxisStore(tmp_path / "finance.sqlite3")
     ingest_bytes(
         store,
         "northstar-budget.txt",
@@ -28,7 +28,7 @@ def test_finance_analysis_uses_extracted_values_and_provenance(tmp_path):
 
 
 def test_legal_analysis_compares_versioned_extracted_chunks(tmp_path):
-    store = AtlasStore(tmp_path / "legal.sqlite3")
+    store = ProvenyxisStore(tmp_path / "legal.sqlite3")
     first = ingest_bytes(store, "vendor-agreement.md", b"# Agreement\nRenewal date: 2030-06-30.\nNotice period: 60 days.\n", document_id="contract-1", department="legal", project="northstar")
     second = ingest_bytes(store, "vendor-agreement.md", b"# Agreement\nRenewal date: 2031-06-30.\nNotice period: 90 days.\nAudit clause added.\n", document_id="contract-1", department="legal", project="northstar")
     result = legal_analysis(store, "contract-1", first["version_id"], second["version_id"])

@@ -1,4 +1,4 @@
-"""Review and optionally commit an explicit ATLAS source-release inventory.
+"""Review and optionally commit an explicit PROVENYXIS source-release inventory.
 
 This utility is intentionally conservative: it never stages the whole tree,
 never uses a shell, and defaults to review-only mode.  It is suitable for a
@@ -82,14 +82,14 @@ def scan(files: list[Path]) -> list[dict[str, str]]:
 def main() -> int:
     global ROOT
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, default=ROOT, help="repository root; defaults to the ATLAS checkout")
+    parser.add_argument("--root", type=Path, default=ROOT, help="repository root; defaults to the PROVENYXIS checkout")
     parser.add_argument("--branch", default="main")
     parser.add_argument("--file", action="append", dest="files", required=True, help="explicit reviewed repository-relative file; repeat per file")
     parser.add_argument("--inventory-path", type=Path, help="optional JSON inventory output path")
     parser.add_argument("--verify-inventory", type=Path, help="previous JSON review inventory whose file hashes must still match")
     parser.add_argument("--allow-dirty", action="store_true", help="allow pre-existing unrelated changes after reporting them")
     parser.add_argument("--commit", action="store_true", help="stage the explicit files and create the requested commit")
-    parser.add_argument("--message", default="feat: deliver reviewed ATLAS source", help="commit message when --commit is supplied")
+    parser.add_argument("--message", default="feat: deliver reviewed PROVENYXIS source", help="commit message when --commit is supplied")
     args = parser.parse_args()
     ROOT = args.root.resolve()
     try:

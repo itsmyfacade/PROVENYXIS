@@ -5,14 +5,14 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from atlas.ingest import ingest_bytes
-from atlas.store import AtlasStore
+from provenyxis.ingest import ingest_bytes
+from provenyxis.store import ProvenyxisStore
 
 
 def main() -> None:
-    if os.getenv("ATLAS_PUBLIC_DEMO", "0") != "1":
+    if os.getenv("PROVENYXIS_PUBLIC_DEMO", "0") != "1":
         return
-    store = AtlasStore(Path(os.getenv("ATLAS_DB_PATH", "data/runtime/atlas.sqlite3")))
+    store = ProvenyxisStore(Path(os.getenv("PROVENYXIS_DB_PATH", "data/runtime/provenyxis.sqlite3")))
     fixtures = (
         ("demo_budget.txt", b"Project Northstar budget is 120000 USD. Actual spend is 105000 USD. Forecast is 118000 USD.", "finance", "northstar"),
         ("demo_invoice.csv", b"invoice_id,amount,status\nINV-001,15000,approved\nINV-002,9000,pending\n", "finance", "northstar"),

@@ -1,4 +1,4 @@
-# ATLAS model license review
+# PROVENYXIS model license review
 
 | Model | Observed use | Model-card license | Current distribution status |
 |---|---|---|---|

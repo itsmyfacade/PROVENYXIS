@@ -1,4 +1,4 @@
-from atlas import api
+from provenyxis import api
 
 
 def test_health():
@@ -31,7 +31,7 @@ def test_build_info_is_non_sensitive_release_identity(monkeypatch, tmp_path):
         "build_id": "local",
         "build_timestamp": "unknown",
     }
-    assert "ATLAS_DB_PATH" not in info
+    assert "PROVENYXIS_DB_PATH" not in info
 
 
 def test_build_info_reads_packaged_identity_without_overriding_explicit_environment(monkeypatch, tmp_path):

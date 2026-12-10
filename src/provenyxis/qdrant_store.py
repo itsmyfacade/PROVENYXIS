@@ -5,7 +5,7 @@ class QdrantVectorStore:
     """Optional local Qdrant adapter for persistent semantic vectors."""
 
     def __init__(
-        self, path: str = "data/runtime/qdrant", collection: str = "atlas_chunks"
+        self, path: str = "data/runtime/qdrant", collection: str = "provenyxis_chunks"
     ):
         try:
             from qdrant_client import QdrantClient

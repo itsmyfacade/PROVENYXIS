@@ -1,4 +1,4 @@
-name: atlas-ci
+name: provenyxis-ci
 
 on:
   push:
@@ -31,17 +31,17 @@ jobs:
         shell: bash
         run: |
           export PYTHONPATH=src
-          export ATLAS_PUBLIC_DEMO=1
-          export ATLAS_DB_PATH="$RUNNER_TEMP/provenyxis.sqlite3"
+          export PROVENYXIS_PUBLIC_DEMO=1
+          export PROVENYXIS_DB_PATH="$RUNNER_TEMP/provenyxis.sqlite3"
           python scripts/seed_public_demo.py
       - name: Start isolated API
         shell: bash
         run: |
           export PYTHONPATH=src
-          export ATLAS_PUBLIC_DEMO=1
-          export ATLAS_DB_PATH="$RUNNER_TEMP/provenyxis.sqlite3"
-          export ATLAS_FRONTEND_DIR="$GITHUB_WORKSPACE/frontend"
-          nohup python -m uvicorn atlas.api:app --host 127.0.0.1 --port 8103 > "$RUNNER_TEMP/provenyxis-api.log" 2>&1 &
+          export PROVENYXIS_PUBLIC_DEMO=1
+          export PROVENYXIS_DB_PATH="$RUNNER_TEMP/provenyxis.sqlite3"
+          export PROVENYXIS_FRONTEND_DIR="$GITHUB_WORKSPACE/frontend"
+          nohup python -m uvicorn provenyxis.api:app --host 127.0.0.1 --port 8103 > "$RUNNER_TEMP/provenyxis-api.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/provenyxis-api.pid"
           for i in {1..30}; do curl --fail --silent http://127.0.0.1:8103/health && exit 0; sleep 1; done
           cat "$RUNNER_TEMP/provenyxis-api.log"

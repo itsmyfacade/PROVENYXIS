@@ -7,14 +7,14 @@ import httpx
 
 
 @dataclass
-class AtlasClient:
+class ProvenyxisClient:
     base_url: str
     api_key: str | None = None
     timeout: float = 5.0
     retries: int = 2
 
     def retrieve(self, query: str, top_k: int = 5, department: str | None = None):
-        headers = {"X-Atlas-API-Key": self.api_key} if self.api_key else {}
+        headers = {"X-Provenyxis-API-Key": self.api_key} if self.api_key else {}
         payload = {"query": query, "top_k": top_k, "mode": "hybrid"}
         if department:
             payload["department"] = department
@@ -34,5 +34,5 @@ class AtlasClient:
                 if attempt < self.retries:
                     time.sleep(0.1 * (attempt + 1))
         raise RuntimeError(
-            f"ATLAS retrieval failed after retries: {last_error}"
+            f"PROVENYXIS retrieval failed after retries: {last_error}"
         ) from last_error

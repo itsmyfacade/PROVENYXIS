@@ -6,8 +6,8 @@ import hashlib
 import json
 from pathlib import Path
 
-from atlas.ingest import ingest_bytes
-from atlas.store import AtlasStore
+from provenyxis.ingest import ingest_bytes
+from provenyxis.store import ProvenyxisStore
 
 ROOT = Path(__file__).parents[1]
 
@@ -19,7 +19,7 @@ def main() -> None:
     artifact_path = runtime / "phase10-persistence-acceptance.json"
     corpus = ROOT / "data" / "synthetic" / "multiformat-v2"
     samples = ["native-0000.pdf", "scanned-0000.pdf", "workbook-0000.xlsx"]
-    store = AtlasStore(db_path)
+    store = ProvenyxisStore(db_path)
     records = []
     for filename in samples:
         payload = (corpus / filename).read_bytes()
@@ -39,7 +39,7 @@ def main() -> None:
         )
     before = store.list_documents()
     del store
-    reopened = AtlasStore(db_path)
+    reopened = ProvenyxisStore(db_path)
     after = reopened.list_documents()
     resolved = [reopened.get_chunk(chunk_id) is not None for record in records for chunk_id in record["active_chunk_ids"]]
     artifact = {

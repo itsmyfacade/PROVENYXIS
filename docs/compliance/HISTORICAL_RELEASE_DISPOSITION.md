@@ -19,7 +19,7 @@ provenance.
 
 | Release | Source commit | Assets | Licensing/artifact evidence | Release-note status | Disposition |
 |---|---|---|---|---|---|
-| `v0.1.0-preview.4` | `23f3a3f6f8f504a4dd84a6b7abf5113ec5f5d669` | `ATLAS-v0.1.0-preview.4-windows-x64-portable.zip` and `.sha256` | Legacy ATLAS binary; no current archive inventory, SBOM, notices or artifact-level review | Changelog link points to the old `AEGIS-ATLAS` repository and does not disclose unsigned/historical status | **WITHDRAWAL_REQUIRED** |
+| `v0.1.0-preview.4` | `23f3a3f6f8f504a4dd84a6b7abf5113ec5f5d669` | Historical Windows portable asset and `.sha256` | Legacy-branded binary; no current archive inventory, SBOM, notices or artifact-level review | Changelog link points to the former repository and does not disclose unsigned/historical status | **WITHDRAWAL_REQUIRED** |
 | `v0.1.0-preview.11` | `6c4e66611bcbe039c0d2cbe9863d7d422eab8586` | Windows portable ZIP and `.sha256` | No current archive inventory, SBOM, notices or complete artifact review | Changelog-only note; unsigned/historical status absent | **WITHDRAWAL_REQUIRED** |
 | `v0.1.0-preview.12` | `2258924fd86e7af4417c34bb541aac9b4ee63fd8` | Windows portable ZIP and `.sha256` | No current archive inventory, SBOM, notices or complete artifact review | Changelog-only note; unsigned/historical status absent | **WITHDRAWAL_REQUIRED** |
 | `v0.1.0-preview.15` | `86bf060b40956c68dd26d6c4760f91aeb95dce96` | Windows portable ZIP, installer, sidecars, Python SBOM and notices | Packaging/install smoke evidence exists; no complete historical artifact redistribution clearance; unsigned | Changelog-only note; unsigned preview limitations absent | **WITHDRAWAL_REQUIRED** |

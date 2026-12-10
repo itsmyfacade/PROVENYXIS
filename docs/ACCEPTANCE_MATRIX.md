@@ -5,27 +5,27 @@
 | Text, Markdown, CSV ingestion | Implemented and verified | `tests/test_core.py`, HTTP upload |
 | PDF, Excel, PowerPoint extraction | Implemented and verified | Combined `pypdf` + `pdfplumber` + `pypdfium2` PDF adapter; `tests/test_formats.py` |
 | Production PDF dependency migration | Implemented, locally validated | `pyproject.toml` production documents extra no longer declares PyMuPDF; PyMuPDF retained only in dev for fixture generation |
-| Image and scanned-PDF OCR | Implemented and verified locally | `src/atlas/extract.py`, `tests/test_ocr_actual.py`; PNG, JPEG, rotated, noisy, scanned and mixed PDFs passed |
+| Image and scanned-PDF OCR | Implemented and verified locally | `src/provenyxis/extract.py`, `tests/test_ocr_actual.py`; PNG, JPEG, rotated, noisy, scanned and mixed PDFs passed |
 | Stable IDs, hashes, versions | Implemented and verified | ingestion tests and repeated fixture run |
-| Active-version consistency | Implemented and verified for staged local ingestion | `AtlasStore.stage_document`, `add_chunks(active=0)`, `activate_version`; failed reprocessing regression test |
+| Active-version consistency | Implemented and verified for staged local ingestion | `ProvenyxisStore.stage_document`, `add_chunks(active=0)`, `activate_version`; failed reprocessing regression test |
 | BM25, deterministic dense, RRF | Implemented and verified | retrieval tests and benchmark runner |
-| Sentence Transformer embeddings | Implemented and verified for local execution | `src/atlas/semantic.py`; MiniLM loaded, 384 dimensions, normalized vectors |
-| Qdrant local adapter | Implemented and verified for local persistence | `src/atlas/qdrant_store.py`; UUID vector insert/search/reopen check |
-| Cross-encoder reranking | Implemented and verified locally | `src/atlas/rerank.py`, API `mode=rerank`, cached model route test |
+| Sentence Transformer embeddings | Implemented and verified for local execution | `src/provenyxis/semantic.py`; MiniLM loaded, 384 dimensions, normalized vectors |
+| Qdrant local adapter | Implemented and verified for local persistence | `src/provenyxis/qdrant_store.py`; UUID vector insert/search/reopen check |
+| Cross-encoder reranking | Implemented and verified locally | `src/provenyxis/rerank.py`, API `mode=rerank`, cached model route test |
 | Live FastAPI runtime | Implemented and verified | Uvicorn on port 8100; HTTP smoke test |
 | Evidence and job endpoints | Implemented and verified | HTTP smoke test |
-| Local API-key boundary | Implemented and verified for configured identity mapping | `src/atlas/auth.py`; `ATLAS_IDENTITIES` maps server-held credentials to roles; client role headers are ignored |
+| Local API-key boundary | Implemented and verified for configured identity mapping | `src/provenyxis/auth.py`; `PROVENYXIS_IDENTITIES` maps server-held credentials to roles; client role headers are ignored |
 | Durable worker queue | Implemented and verified for local document processing | `POST /v1/documents/async` -> `scripts/worker.py` -> ready/searchable evidence; lease recovery and staged activation tests pass; process restart remains unverified |
 | Enterprise workbench | Partially implemented | API-backed Overview, Library, Retrieval, Finance, Legal and System Health views in `frontend/index.html`; remaining extraction/version/benchmark views and browser E2E remain |
 | Docker, CI, production deployment | Proposed only | intentionally not introduced in this local phase |
-| AEGIS executable integration | Implemented and host-verified in disposable copy | Host run `atlas-host-acceptance-4bjn1i56` loaded `_disposable-aegis`, reached live ATLAS HTTP retrieval, proved a unique ATLAS-only answer and exact citation, and verified insufficient-evidence abstention; original AEGIS untouched |
+| AEGIS executable integration | Implemented and host-verified in disposable copy | Historical host run loaded `_disposable-aegis`, reached live PROVENYXIS HTTP retrieval, proved a unique source answer and exact canonical citation, and verified insufficient-evidence abstention; original AEGIS remained isolated |
 | 150-case development benchmark | Implemented and verified | `data/runtime/development-benchmark.json` |
 | 1,500-document enterprise corpus | Implemented and verified as generated artifacts | `scripts/generate_enterprise_dataset.py`; resumable ingestion runner is available but full ingestion is not yet executed |
 | 2,500 enterprise evaluation cases | Implemented and verified | enterprise manifest and duplicate audit |
 | Enterprise BM25 benchmark | Implemented and verified | `enterprise-benchmark-bm25.json` |
 | Enterprise deterministic dense benchmark | Implemented and verified | `enterprise-benchmark-dense.json` |
 | Enterprise hybrid benchmark | Implemented and verified | `enterprise-benchmark-hybrid.json` |
-| Live ATLAS client | Implemented and verified | `scripts/run_aegis_integration.py` |
+| Live PROVENYXIS client | Implemented and verified | `scripts/run_aegis_integration.py` |
 | AEGIS EvidenceRecord mapping | Implemented and verified | actual read-only AEGIS schema |
 | Full AEGIS LangGraph execution | Implemented and host-verified in disposable copy | Five-node graph executed through connected acceptance; no original AEGIS modification authorized |
 | Baseline metric audit | Implemented and verified | all baseline cases have one relevant document |

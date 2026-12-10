@@ -3,7 +3,7 @@ import os
 
 import pytest
 
-from atlas.extract import extract_bytes
+from provenyxis.extract import extract_bytes
 
 
 def _fixture_image(rotation=0, noisy=False):
@@ -16,7 +16,7 @@ def _fixture_image(rotation=0, noisy=False):
         font = ImageFont.truetype(r"C:\Windows\Fonts\arial.ttf", 56)
     except OSError:
         font = ImageFont.load_default()
-    draw.text((40, 70), "ATLAS budget variance 127500", fill="black", font=font)
+    draw.text((40, 70), "PROVENYXIS budget variance 127500", fill="black", font=font)
     if noisy:
         noise = Image.effect_noise(image.size, 18).convert("RGB")
         image = Image.blend(image, noise, 0.12)
@@ -43,7 +43,7 @@ def test_actual_ocr_image_variants(extension, rotation, noisy):
     text, method, metadata = extract_bytes("scan." + extension.lower(), payload)
     normalized = text.lower()
     assert method == "ocr-image"
-    assert "atlas" in normalized and "variance" in normalized
+    assert "provenyxis" in normalized and "variance" in normalized
     assert metadata["ocr_words"] >= 3
     assert metadata["ocr_confidence"] is not None
 
@@ -61,7 +61,7 @@ def test_actual_ocr_scanned_and_mixed_pdf():
     scanned_payload = scanned.tobytes()
     text, method, metadata = extract_bytes("scanned.pdf", scanned_payload)
     assert method == "ocr-pdf"
-    assert "atlas" in text.lower()
+    assert "provenyxis" in text.lower()
     assert metadata["ocr_pages"] == 1
 
     mixed = fitz.open()
@@ -72,5 +72,5 @@ def test_actual_ocr_scanned_and_mixed_pdf():
     mixed_text, mixed_method, mixed_metadata = extract_bytes("mixed.pdf", mixed.tobytes())
     assert mixed_method == "ocr-pdf"
     assert "native page evidence" in mixed_text.lower()
-    assert "atlas" in mixed_text.lower()
+    assert "provenyxis" in mixed_text.lower()
     assert mixed_metadata["ocr_pages"] == 1

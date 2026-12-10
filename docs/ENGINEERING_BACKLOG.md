@@ -1,4 +1,4 @@
-# ATLAS engineering backlog
+# PROVENYXIS engineering backlog
 
 ## Phase 06A control
 
@@ -22,8 +22,8 @@ software so an unavailable dependency does not disguise an implementation gap.
 - Added configurable smoke, development, enterprise, and stress dataset profiles.
 - Generated and quality-checked the 1,500-document / 2,500-case enterprise profile.
 - Executed all 2,500 enterprise cases for BM25, dense, and hybrid retrieval using a reusable retrieval index.
-- Validated the live ATLAS HTTP client against the running service.
-- Mapped live ATLAS evidence into the actual AEGIS `EvidenceRecord` contract.
+- Validated the live PROVENYXIS HTTP client against the running service.
+- Mapped live PROVENYXIS evidence into the actual AEGIS `EvidenceRecord` contract.
 
 ## Remaining implementation work
 
@@ -43,7 +43,7 @@ Run the remaining compatible corrected-manifest strategies with stable case-leve
 
 ## Phase 05 evidence
 
-- The original `synthetic-atlas-enterprise-v2` manifest is preserved unchanged.
+- The original synthetic enterprise manifest is preserved unchanged.
 - The corrected `enterprise-corrected-v2` manifest separates zero-evidence, multi-evidence, authorization, and OCR-dependent cases.
 - The multiformat corpus is generated under `data/synthetic/multiformat-v2/` and is ignored by Git.
 - Baseline metric behavior is documented: one relevant document per case caused Recall@5 = Hit@5 and Precision@5 = Recall@5 / 5.
@@ -55,7 +55,7 @@ Run the remaining compatible corrected-manifest strategies with stable case-leve
 - The legacy artifact has 2,000 cases with one target each. The corrected V2 manifest has 150 zero-target, 1,300 one-target, and 1,050 two-target cases.
 - `scripts/audit_enterprise_benchmark.py` writes the reconciliation to `data/runtime/enterprise-pretrained-2000-audit.json`.
 - Historical p50 timings are not comparable end-to-end measurements because the runner starts strategy timers after query embedding and, for reranking, after candidate generation.
-- `src/atlas/evaluate.py` now de-duplicates candidate identities before metric calculation; a regression test covers repeated candidates.
+- `src/provenyxis/evaluate.py` now de-duplicates candidate identities before metric calculation; a regression test covers repeated candidates.
 - `scripts/run_corrected_benchmark.py` now reports stages, writes atomic checkpoints, persists per-case rows during execution, records failures, supports `--max-cases`, and supports `--database` to reuse a compatible existing index.
 - Corrected V2 case IDs match `data/runtime/enterprise-pretrained.sqlite3`; they do not match `data/runtime/multiformat-v2.sqlite3`, so the latter must not be used for corrected-manifest scoring without an explicit identity reconciliation.
 
@@ -78,8 +78,8 @@ requirements unless their own artifacts are produced.
 
 ## Phase 06A implementation evidence
 
-- `src/atlas/store.py` now supports durable job attempts, availability times, leases, stages, atomic claims, completion and bounded retry state.
-- `src/atlas/worker.py` now supports durable `run_once` execution and expired-lease recovery.
+- `src/provenyxis/store.py` now supports durable job attempts, availability times, leases, stages, atomic claims, completion and bounded retry state.
+- `src/provenyxis/worker.py` now supports durable `run_once` execution and expired-lease recovery.
 - `tests/test_worker.py` covers completion, retry exhaustion and lease recovery.
 - `scripts/doctor.py` provides bounded, non-mutating environment diagnostics.
 - `scripts/setup.ps1`, `scripts/start.ps1`, and `scripts/start_worker.ps1` document the canonical Windows workflow; the worker launcher exits explicitly until an application-specific handler is wired.
@@ -89,8 +89,8 @@ requirements unless their own artifacts are produced.
 ## Phase 08 implementation evidence
 
 - PDF licensing remains a release decision: PyMuPDF 2.2 is retained while the alternative-engine spike is pending; no license was changed.
-- `src/atlas/ingest.py` now supports durable payload enqueueing and worker processing.
-- `src/atlas/api.py` exposes `POST /v1/documents/async` without changing synchronous upload behavior.
+- `src/provenyxis/ingest.py` now supports durable payload enqueueing and worker processing.
+- `src/provenyxis/api.py` exposes `POST /v1/documents/async` without changing synchronous upload behavior.
 - `scripts/worker.py` and `scripts/start_worker.ps1` execute the queued extraction path.
 - Live API-to-worker acceptance passed: queued upload -> ready job -> searchable evidence, with one recorded processing attempt.
 - MiniLM and cross-encoder retrieval are locally verified against the configured `.model-cache`.
@@ -100,5 +100,5 @@ requirements unless their own artifacts are produced.
 
 - Root cause: `scripts/run_investigation.py` originally launched the child with the protected AEGIS checkout as its working directory. Python therefore resolved that checkout's `src` package at `sys.path[0]`, shadowing `_disposable-aegis` despite `PYTHONPATH`.
 - Correction: the connected child now runs from `_disposable-aegis`; `AEGIS_DATABASE_PATH` is explicitly preserved as the protected AEGIS database for read-only operational evidence.
-- Host evidence: `C:\Users\Badte\AppData\Local\Temp\atlas-host-acceptance-4bjn1i56` passed runtime identity, unique ATLAS-only source, exact ATLAS citation, five-node trace, completed status, and insufficient-evidence negative path.
+- Host evidence from the pre-canonicalization run passed runtime identity, unique source retrieval, exact PROVENYXIS citation, five-node trace, completed status, and insufficient-evidence negative path.
 - Remaining independent work: full six-strategy enterprise research, eleven-view browser reacceptance, source-grounded Finance/Legal, Docker runtime, packaging, remote CI and release publication remain separate acceptance items.

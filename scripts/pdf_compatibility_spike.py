@@ -27,7 +27,7 @@ def fixture() -> bytes:
 
 def main():
     payload = fixture()
-    with tempfile.TemporaryDirectory(prefix="atlas-pdf-spike-") as directory:
+    with tempfile.TemporaryDirectory(prefix="provenyxis-pdf-spike-") as directory:
         path = Path(directory) / "mixed.pdf"
         path.write_bytes(payload)
         results = {}

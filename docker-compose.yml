@@ -1,15 +1,15 @@
 services:
-  atlas:
+  provenyxis:
     build: .
     ports:
       - "8100:8100"
     volumes:
-      - atlas-runtime:/app/data/runtime
+      - provenyxis-runtime:/app/data/runtime
     environment:
-      ATLAS_API_KEY: ${ATLAS_API_KEY:-}
-      ATLAS_PUBLIC_DEMO: ${ATLAS_PUBLIC_DEMO:-0}
-      ATLAS_PUBLIC_DEMO_UPLOADS: ${ATLAS_PUBLIC_DEMO_UPLOADS:-0}
-      ATLAS_PUBLIC_RATE_LIMIT: ${ATLAS_PUBLIC_RATE_LIMIT:-120}
+      PROVENYXIS_API_KEY: ${PROVENYXIS_API_KEY:-}
+      PROVENYXIS_PUBLIC_DEMO: ${PROVENYXIS_PUBLIC_DEMO:-0}
+      PROVENYXIS_PUBLIC_DEMO_UPLOADS: ${PROVENYXIS_PUBLIC_DEMO_UPLOADS:-0}
+      PROVENYXIS_PUBLIC_RATE_LIMIT: ${PROVENYXIS_PUBLIC_RATE_LIMIT:-120}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/health')"]
       interval: 10s
@@ -17,4 +17,4 @@ services:
       retries: 3
 
 volumes:
-  atlas-runtime:
+  provenyxis-runtime:

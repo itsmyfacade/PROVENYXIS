@@ -10,11 +10,11 @@ import sys
 import time
 from pathlib import Path
 
-from atlas.evaluate import metrics
-from atlas.rerank import CrossEncoderReranker
-from atlas.retrieval import RetrievalIndex, rrf
-from atlas.semantic import SemanticEmbedder
-from atlas.store import AtlasStore
+from provenyxis.evaluate import metrics
+from provenyxis.rerank import CrossEncoderReranker
+from provenyxis.retrieval import RetrievalIndex, rrf
+from provenyxis.semantic import SemanticEmbedder
+from provenyxis.store import ProvenyxisStore
 
 ROOT = Path(__file__).parents[1]
 
@@ -57,7 +57,7 @@ def main() -> None:
     else:
         output = {"status": "running", "dataset": manifest.get("dataset"), "cases_selected": len(cases), "eligible_cases": len(eligible), "blocked_ocr": sum(bool(case.get("ocr_required")) for case in cases), "excluded_insufficient_evidence": sum(not case.get("relevant_document_ids") for case in cases), "excluded_authorization": sum(bool(case.get("authorization_required")) for case in cases), "fingerprint": fingerprint, "strategies": {name: {"attempted": 0, "completed": 0, "failed": 0, "blocked": 0, "results": []} for name in fingerprint["strategies"]}, "errors": []}
         atomic_write(output_path, output)
-    store = AtlasStore(database_path)
+        store = ProvenyxisStore(database_path)
     chunks = store.active_chunks(access_policy="public")
     index = RetrievalIndex(chunks)
     embedder = SemanticEmbedder()

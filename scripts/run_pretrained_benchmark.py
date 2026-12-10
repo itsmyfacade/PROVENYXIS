@@ -5,12 +5,12 @@ import json
 import time
 from pathlib import Path
 
-from atlas.evaluate import metrics
-from atlas.ingest import ingest_bytes
-from atlas.rerank import CrossEncoderReranker
-from atlas.retrieval import RetrievalIndex, rrf
-from atlas.semantic import SemanticEmbedder
-from atlas.store import AtlasStore
+from provenyxis.evaluate import metrics
+from provenyxis.ingest import ingest_bytes
+from provenyxis.rerank import CrossEncoderReranker
+from provenyxis.retrieval import RetrievalIndex, rrf
+from provenyxis.semantic import SemanticEmbedder
+from provenyxis.store import ProvenyxisStore
 
 ROOT = Path(__file__).parents[1]
 
@@ -32,7 +32,7 @@ def main():
     cases = json.loads((source / "evaluation_cases.json").read_text(encoding="utf-8"))["cases"]
     if args.max_cases:
         cases = cases[: args.max_cases]
-    store = AtlasStore(args.db or ROOT / "data" / "runtime" / f"{args.profile}-pretrained.sqlite3")
+    store = ProvenyxisStore(args.db or ROOT / "data" / "runtime" / f"{args.profile}-pretrained.sqlite3")
     for document in manifest["documents"]:
         ingest_bytes(store, document["filename"], (source / document["filename"]).read_bytes(), document["department"], document["project"], "report", document["access_policy"], document["document_id"])
     chunks = store.active_chunks(access_policy="public")

@@ -33,7 +33,7 @@ a = Analysis(
     [str(project / "desktop" / "launcher.py")],
     pathex=[str(project / "src")],
     datas=datas,
-    hiddenimports=["atlas.api", "atlas.ingest", "atlas.store"],
+    hiddenimports=["provenyxis.api", "provenyxis.ingest", "provenyxis.store"],
     noarchive=False,
 )
 pyz = PYZ(a.pure)

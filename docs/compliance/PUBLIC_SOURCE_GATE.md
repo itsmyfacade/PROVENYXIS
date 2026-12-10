@@ -28,8 +28,8 @@ supported source line. The exact asset disposition is recorded in
 
 All 24 tags are reachable from `main`. Representative legacy identity:
 
-- `v0.1.0-preview.1`–`.4`: ATLAS-branded source history; preview.4 has an
-  `ATLAS-v0.1.0-preview.4-windows-x64-portable.zip` release asset.
+- `v0.1.0-preview.1`–`.4`: historically branded source history; preview.4 has
+  a withdrawn legacy Windows portable release asset.
 - `v0.1.0-preview.5`–`.14`: PROVENYXIS migration-era source history; no
   release asset was found for every tag in the current GitHub release listing.
 - `v0.1.0-preview.15`–`.17`: Windows installer/portable previews.
@@ -47,7 +47,7 @@ tags must not be deleted or rewritten without explicit Founder approval.
 
 ## Historical asset disposition
 
-- Preview.4 is an unverified legacy ATLAS binary and is not cleared as a new
+- Preview.4 is an unverified legacy binary and is not cleared as a new
   public download under the current PROVENYXIS publication policy.
 - Preview.11 and `.12` provide portable Windows ZIPs without the later
   archive-inventory gate and should remain historical/unverified.

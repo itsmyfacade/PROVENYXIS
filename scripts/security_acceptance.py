@@ -10,7 +10,7 @@ PAYLOAD = '<img src=x onerror="window.__xss=1"> <script>window.__xss=2</script>'
 
 
 def main() -> None:
-    base_url = os.getenv("ATLAS_BROWSER_URL", "http://127.0.0.1:8103")
+    base_url = os.getenv("PROVENYXIS_BROWSER_URL", "http://127.0.0.1:8103")
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True)
         page = browser.new_page()

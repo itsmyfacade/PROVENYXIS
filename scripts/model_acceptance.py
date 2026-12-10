@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 import time
 
-from atlas.rerank import CrossEncoderReranker
-from atlas.semantic import SemanticEmbedder
+from provenyxis.rerank import CrossEncoderReranker
+from provenyxis.semantic import SemanticEmbedder
 
 
 def main() -> None:

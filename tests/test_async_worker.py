@@ -1,10 +1,10 @@
-from atlas.ingest import enqueue_bytes, ingest_bytes
-from atlas.store import AtlasStore
-from atlas.worker import run_ingest_once
+from provenyxis.ingest import enqueue_bytes, ingest_bytes
+from provenyxis.store import ProvenyxisStore
+from provenyxis.worker import run_ingest_once
 
 
 def test_async_upload_becomes_searchable_without_manual_database_work(tmp_path):
-    store = AtlasStore(tmp_path / "atlas.sqlite3")
+    store = ProvenyxisStore(tmp_path / "provenyxis.sqlite3")
     queued = enqueue_bytes(store, "queued.txt", b"Budget variance is 12 percent")
     assert store.get_job(queued["job_id"])["status"] == "queued"
 
@@ -17,14 +17,14 @@ def test_async_upload_becomes_searchable_without_manual_database_work(tmp_path):
 
 
 def test_failed_reprocessing_preserves_previous_active_version(tmp_path, monkeypatch):
-    store = AtlasStore(tmp_path / "atlas.sqlite3")
+    store = ProvenyxisStore(tmp_path / "provenyxis.sqlite3")
     first = ingest_bytes(store, "report.txt", b"Original approved evidence", document_id="doc-stable")
     queued = enqueue_bytes(store, "report.txt", b"Replacement evidence", document_id="doc-stable")
 
     def fail_extract(*_args, **_kwargs):
         raise ValueError("simulated extraction failure")
 
-    monkeypatch.setattr("atlas.ingest.extract_bytes", fail_extract)
+    monkeypatch.setattr("provenyxis.ingest.extract_bytes", fail_extract)
     result = run_ingest_once(store)
 
     assert result["job"]["status"] == "retry"
