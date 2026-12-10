@@ -1,12 +1,13 @@
 # Public source publication gate
 
-This is an engineering publication record, not legal advice. The repository
-must remain private until the Founder separately authorizes visibility.
+This is an engineering publication record, not legal advice. The Founder has
+authorized source visibility; desktop binary distribution remains separately
+restricted.
 
 ## Current source disposition
 
-**BLOCKED pending historical-release withdrawal approval and repository-control
-decisions.**
+**SOURCE PUBLICATION VERIFIED.** Historical binary distribution and remaining
+security-hardening controls are separate gates.
 
 Current `main` at `93794297289bd2b706d5329cc667c31a17d2b026` contains the
 effective AGPL-3.0-only license, attribution records, publication checklist,
@@ -40,7 +41,7 @@ All 24 tags are reachable from `main`. Representative legacy identity:
 - `v0.1.0-preview.24`: Windows and macOS ARM64 preview with checksums, update
   manifest, archive inventory, Python SBOM and third-party notices.
 
-The GitHub API currently lists nine published prereleases: `.4`, `.11`,
+The GitHub API previously listed nine prereleases: `.4`, `.11`,
 `.12`, `.15`, `.16`, `.17`, `.21`, `.22` and `.24`. Existing releases and
 tags must not be deleted or rewritten without explicit Founder approval.
 
@@ -67,38 +68,34 @@ view now creates a source link from that validated 40-character commit to:
 
 `https://github.com/itsmyfacade/PROVENYXIS/tree/<deployed-commit>`
 
-This link will resolve for anonymous users only after the repository is made
-public. Until then it must not be represented as public Corresponding Source
-access. After visibility authorization, verify the link anonymously against the
-exact deployed commit and retain the source/build instructions required by
-AGPL section 13 for applicable modified network-hosted code.
+This link resolves for anonymous users because the repository is public. Keep
+the deployed commit aligned with a publicly reachable source revision and
+retain the source/build instructions required by AGPL section 13 for
+applicable modified network-hosted code.
 
 ## GitHub control evidence
 
 Verified through the authorized GitHub connector:
 
-- Repository remains private.
+- Repository is public by Founder authorization.
 - Default branch is `main`.
 - Current account has admin, maintain, push and pull permissions.
 - GitHub detects AGPL-3.0 (`agpl-3.0`) on the current repository.
 - `SECURITY.md`, issue templates, PR template and contributor guidance exist.
 
-Not verified through the available read-only connector: branch protection or
-rulesets, secret-scanning status, push-protection status, dependency-alert
-status and vulnerability-alert status. Documented controls must not be called
-enabled until confirmed in repository settings.
+Verified through the GitHub API: main branch protection, required Python and
+browser checks, secret scanning, push protection and Dependabot security
+updates. CodeQL is merged and its workflow has passed on the protected PR.
+Dependency-review enforcement and private vulnerability reporting remain
+separate settings to confirm.
 
 ## Founder decisions still required
 
-1. Authorize repository visibility change from private to public.
-2. Decide whether historical unsigned/unlicensed-at-tag source and legacy
-   binary releases remain visible, are marked as withdrawn/historical, or are
-   handled by another Founder-approved policy. Do not delete them in this
-   execution.
+1. Confirm dependency-review as a required status check after its first
+   successful run and protected-branch configuration.
+2. Confirm private vulnerability reporting in repository Security settings.
 3. Confirm third-party artifact redistribution clearance before advertising
    desktop downloads publicly.
-4. Enable and verify GitHub branch protection/rulesets, secret scanning,
-   push protection and dependency alerts after visibility change if desired.
 
 ## Boundary with desktop trust
 

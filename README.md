@@ -13,8 +13,7 @@ the active application or AEGIS integration.
 ## Authorship and licensing
 
 PROVENYXIS-authored material is licensed under AGPL-3.0-only; see the complete
-official [`LICENSE`](LICENSE). The repository remains private until separate
-visibility authorization is granted. See
+ official [`LICENSE`](LICENSE). The source repository is public. See
 [`AUTHORS.md`](AUTHORS.md), [`COPYRIGHT`](COPYRIGHT), [`CITATION.cff`](CITATION.cff),
 [`TRADEMARKS.md`](TRADEMARKS.md) and the [AGPL publication gate](docs/compliance/AGPL_PUBLICATION_GATE.md).
 
