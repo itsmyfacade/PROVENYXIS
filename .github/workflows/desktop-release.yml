@@ -314,7 +314,7 @@ jobs:
             --output "artifacts/PROVENYXIS-${version}-windows-x64-update-manifest.json" \
             --version "$version" --channel "$channel" --platform windows --architecture x64 \
             --source-commit "$GITHUB_SHA"
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           prerelease: true
           generate_release_notes: true
