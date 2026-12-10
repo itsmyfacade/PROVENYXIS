@@ -84,3 +84,14 @@ def test_pymupdf_is_development_only():
         optional = tomllib.load(handle)["project"]["optional-dependencies"]
     assert not any(item.lower().startswith("pymupdf") for item in optional["documents"])
     assert any(item.lower().startswith("pymupdf") for item in optional["dev"])
+
+
+def test_publication_attribution_gate_is_explicit():
+    root = Path(__file__).parents[1]
+    gate = (root / "docs" / "compliance" / "AGPL_PUBLICATION_GATE.md").read_text(encoding="utf-8")
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    about = (root / "frontend" / "index.html").read_text(encoding="utf-8")
+    assert "AGPL-3.0-only" in gate
+    assert "BLOCKED_EXTERNAL" in gate
+    assert "AUTHORS.md" in readme
+    assert "Copyright ownership and publication authority are pending confirmation" in about

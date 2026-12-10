@@ -10,6 +10,19 @@ PROVENYXIS is the current product identity. Earlier ATLAS tags and internal
 `atlas.*` module, database, environment-variable and API identifiers remain as
 compatibility exceptions for existing workspaces and the AEGIS integration.
 
+## Authorship and licensing
+
+The proposed governing license is AGPL-3.0-only, pending confirmation of
+copyright ownership and publication authority. The repository is currently
+private and does not yet contain an effective project `LICENSE` file. See
+[`AUTHORS.md`](AUTHORS.md), [`COPYRIGHT`](COPYRIGHT), [`CITATION.cff`](CITATION.cff),
+[`TRADEMARKS.md`](TRADEMARKS.md) and the [AGPL publication gate](docs/compliance/AGPL_PUBLICATION_GATE.md).
+
+AGPL licensing of PROVENYXIS would not relicense third-party dependencies,
+OCR runtimes, model assets, native libraries, fonts, icons or the protected
+AEGIS project. Distributed binaries must be accompanied by applicable
+Corresponding Source, notices and artifact provenance.
+
 ## Product overview
 
 Complex enterprise documents are difficult to search, validate, compare, version and use safely in downstream AI systems. PROVENYXIS addresses that boundary with format-aware extraction, document/version metadata, durable processing records, source-linked chunks, authorization-aware retrieval and a typed HTTP API that downstream systems can consume.

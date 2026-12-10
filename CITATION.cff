@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+title: "PROVENYXIS"
+message: "If you use PROVENYXIS, please cite this repository."
+type: software
+authors:
+  - family-names: "Constanza-Garcia"
+    given-names: "Oneidy"
+    email: "itsmyfacade@gmail.com"
+repository-code: "https://github.com/itsmyfacade/PROVENYXIS"
+abstract: "Enterprise document intelligence and evidence retrieval."
+keywords:
+  - document intelligence
+  - evidence retrieval
+  - provenance
+version: "0.1.0-preview.24"
+date-released: 2026-12-10
+# Proposed governing license: AGPL-3.0-only. It is not effective until the
+# official license text is added after ownership confirmation.

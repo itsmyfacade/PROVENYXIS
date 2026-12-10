@@ -1,7 +1,8 @@
-# ATLAS license compliance review
+# PROVENYXIS license compliance review
 
 This is a technical inventory, not legal advice or license clearance. The
-project does not currently declare a project license in this repository.
+project proposes AGPL-3.0-only but does not yet declare an effective project
+license. See `docs/compliance/AGPL_PUBLICATION_GATE.md`.
 
 ## Initial disposition
 

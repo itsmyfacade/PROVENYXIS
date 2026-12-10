@@ -159,3 +159,13 @@ Canonical ledger for Final Implementation Phase maintenance work. Statuses are e
 - Corrected follow-up commit `8a1f79a1d1e1f202fb37178439ff3fcbb5ff8253` fixed the release artifact-path assumption. Tag `v0.1.0-preview.24` at `7b9631b4d46b9391e1b779231d5d9dba8cc75a93` then passed hosted `atlas-ci` run `48447644797` and desktop-release run `48447644793`: Windows archive inventory, executable/installer smoke, macOS ARM64 bundle/resource/runtime/persistence/fresh-extraction checks, and release publication all succeeded.
 - Preview.24 published assets: macOS ARM64 ZIP `sha256:08a17bc233aed9beab37a1f69cbe1501b0c5bcb7e40f9cc251a2f8f6ebb2d735`; Windows portable ZIP `sha256:a3e243bd662f9c939bf032945ec7764973bec160bfb06072a0cf0409808eaa44`; Windows installer `sha256:cc2e465bb7aa11c882839bf2371bdcd4d1d17ae69639390bd574d5ff9b4464f6`. The release also contains sidecar checksums, update manifest, Python SBOM, third-party notices, and the archive inventory.
 - Repository remains private with no governing license selected. Publication readiness is technically prepared but remains conditional on Founder/legal decisions for project licensing, third-party redistribution (including PyMuPDF dev-only exposure, Tesseract/OCR, native libraries and optional model assets), and signing/trust policy.
+
+## AGPL and public-publication readiness checkpoint
+
+- Current baseline before this change: `1a1505cd032d979838f0156db8ac853832661aea`.
+- Verified Git history contains one author identity, Oneidy Constanza-Garcia (`itsmyfacade@gmail.com`); this is authorship evidence, not independent legal proof of ownership or authority to license.
+- Added `AUTHORS.md`, `COPYRIGHT`, `CITATION.cff`, `TRADEMARKS.md`, and `docs/compliance/AGPL_PUBLICATION_GATE.md`. Updated README, CONTRIBUTING, license-compliance language, and the About surface.
+- AGPL-3.0-only is recorded as proposed, not effective. The official unmodified `LICENSE` file and SPDX source headers were intentionally not added pending ownership/publication-authority confirmation.
+- Local validation passed: 46 pytest tests, Ruff, Python compilation, JavaScript syntax, and `git diff --check`.
+- Current status remains `PUB-04 PARTIAL` and `LIC-01 PARTIAL`: public visibility, governing license, corresponding-source publication, third-party redistribution clearance, and platform signing remain unresolved.
+- The post-change disposable host acceptance was attempted and stopped at the pre-existing Legal browser assertion: `at least two document versions are required` from `/v1/legal/analyze`. The snapshot fixture used by `scripts/host_acceptance.py` does not provide two versions for the selected agreement; the assertion was preserved and no browser pass is claimed for this run.

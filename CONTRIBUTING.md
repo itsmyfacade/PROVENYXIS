@@ -2,6 +2,13 @@
 
 PROVENYXIS is an independent document-intelligence and evidence-retrieval project. Contributions must preserve source provenance, authorization boundaries, reproducibility and the distinction between verified behavior and planned capability.
 
+The proposed project license is AGPL-3.0-only, but it is not effective until
+copyright ownership and publication authority are confirmed and the official
+license text is added. Contributions must not include third-party code or
+assets whose terms are incompatible with the eventual project license. No
+contributor license agreement is currently requested; contributors must have
+the right to submit their changes and should retain relevant attribution.
+
 ## Before opening a change
 
 1. Create an isolated Python 3.12+ environment.
