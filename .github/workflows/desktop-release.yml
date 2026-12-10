@@ -302,8 +302,14 @@ jobs:
         run: |
           version="${GITHUB_REF_NAME#v}"
           channel="preview"
+          portable_artifact="$(find artifacts -type f -name "PROVENYXIS-${version}-windows-x64-portable.zip" -print -quit)"
+          if [[ -z "$portable_artifact" ]]; then
+            echo "Windows portable artifact was not found after artifact download" >&2
+            find artifacts -maxdepth 3 -type f -print >&2
+            exit 1
+          fi
           python scripts/generate_update_manifest.py \
-            --artifact "artifacts/PROVENYXIS-${version}-windows-x64-portable.zip" \
+            --artifact "$portable_artifact" \
             --download-url "https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/PROVENYXIS-${version}-windows-x64-portable.zip" \
             --output "artifacts/PROVENYXIS-${version}-windows-x64-update-manifest.json" \
             --version "$version" --channel "$channel" --platform windows --architecture x64 \
