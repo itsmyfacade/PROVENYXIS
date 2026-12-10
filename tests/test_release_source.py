@@ -92,6 +92,7 @@ def test_publication_attribution_gate_is_explicit():
     readme = (root / "README.md").read_text(encoding="utf-8")
     about = (root / "frontend" / "index.html").read_text(encoding="utf-8")
     assert "AGPL-3.0-only" in gate
-    assert "BLOCKED_EXTERNAL" in gate
+    assert "TECHNICALLY PREPARED" in gate
     assert "AUTHORS.md" in readme
-    assert "Copyright ownership and publication authority are pending confirmation" in about
+    assert "Project-authored material is licensed under AGPL-3.0-only" in about
+    assert (root / "LICENSE").read_text(encoding="utf-8").startswith("                    GNU AFFERO GENERAL PUBLIC LICENSE")

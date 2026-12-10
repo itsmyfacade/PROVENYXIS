@@ -14,5 +14,4 @@ keywords:
   - provenance
 version: "0.1.0-preview.24"
 date-released: 2026-12-10
-# Proposed governing license: AGPL-3.0-only. It is not effective until the
-# official license text is added after ownership confirmation.
+license: "AGPL-3.0-only"

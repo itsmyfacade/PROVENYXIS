@@ -2,25 +2,25 @@
 
 This is an engineering readiness record, not legal advice.
 
-## Proposed project license
+## Effective project license
 
-The proposed governing license for PROVENYXIS source is **GNU Affero General
-Public License, version 3 only (AGPL-3.0-only)**. The official unmodified
-license text must be added as `LICENSE` only after the copyright holder confirms
-authority to license the project. Until then, the repository remains private
-and the project license is not effective.
+PROVENYXIS-authored material is licensed under the **GNU Affero General Public
+License, version 3 only (AGPL-3.0-only)**. The complete, unmodified official
+license text is present at `LICENSE`. The Founder has confirmed ownership of
+the original project-authored work and authorized this license for that scope.
 
 The AGPL choice applies only to project-authored material. It does not relicense
 third-party packages, model weights, Tesseract or tessdata, native libraries,
 fonts, icons, generated corpus data, or the protected AEGIS repository.
 
-## Ownership evidence and open confirmation
+## Ownership and attribution record
 
 The current Git history contains one author identity: Oneidy Constanza-Garcia
-(`itsmyfacade@gmail.com`). That is repository evidence, not independent proof
-of copyright ownership, work-made-for-hire status, contributor assignment, or
-third-party asset rights. The Founder must confirm those facts before changing
-visibility or publishing covered source and binaries.
+(`itsmyfacade@gmail.com`). The Founder has additionally represented that the
+original project-authored work was independently developed and is not subject
+to employer, client, contractor or external-contributor ownership agreements.
+This record does not relicense third-party assets or the protected AEGIS
+project.
 
 ## Distribution obligations to prepare for
 
@@ -45,6 +45,7 @@ tokenizers, fonts and icons require their own notices and redistribution checks.
 
 ## Release gate
 
-Status: **BLOCKED_EXTERNAL** for public publication until the Founder confirms
-copyright ownership, authorizes AGPL-3.0-only, and resolves the remaining
-third-party distribution and signing decisions.
+Status: **TECHNICALLY PREPARED; PUBLIC VISIBILITY NOT AUTHORIZED**. The
+ownership/license gate is satisfied by the Founder authorization. Third-party
+artifact clearance, platform signing/notarization, update-feed trust and
+repository visibility remain separate publication decisions.

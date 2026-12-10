@@ -1,8 +1,8 @@
 # PROVENYXIS license compliance review
 
-This is a technical inventory, not legal advice or license clearance. The
-project proposes AGPL-3.0-only but does not yet declare an effective project
-license. See `docs/compliance/AGPL_PUBLICATION_GATE.md`.
+This is a technical inventory, not legal advice or license clearance.
+PROVENYXIS-authored material is licensed under AGPL-3.0-only; the complete
+official text is in `LICENSE`. See `docs/compliance/AGPL_PUBLICATION_GATE.md`.
 
 ## Initial disposition
 

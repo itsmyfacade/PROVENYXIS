@@ -1,3 +1,9 @@
+"""Host-orchestration regression coverage.
+
+SPDX-License-Identifier: AGPL-3.0-only
+Copyright © 2026 Oneidy Constanza-Garcia
+"""
+
 import os
 import sys
 

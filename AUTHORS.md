@@ -5,6 +5,6 @@
 - **Oneidy Constanza-Garcia** — original project author identified by the
   repository's current Git history (`itsmyfacade@gmail.com`).
 
-This records repository authorship evidence, not a legal determination of
-copyright ownership. Public licensing requires confirmation of ownership and
-authority to license all project-authored material.
+The author has confirmed ownership of the original PROVENYXIS-authored work
+and has authorized its distribution under AGPL-3.0-only. This does not grant
+permission to relicense third-party components or the protected AEGIS project.

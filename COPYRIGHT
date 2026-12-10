@@ -1,7 +1,7 @@
 Copyright © 2026 Oneidy Constanza-Garcia.
 
-PROVENYXIS source authorship is attributed to the author identified in the
-repository history. This notice does not relicense third-party dependencies,
-model weights, OCR runtimes, native libraries, fonts, icons or the protected
-AEGIS project. Authority to publish under AGPL-3.0-only must be confirmed
-before public publication.
+PROVENYXIS-authored material is licensed under the GNU Affero General Public
+License, version 3 only (AGPL-3.0-only), as authorized by the copyright holder.
+This notice does not relicense third-party dependencies, model weights, OCR
+runtimes, native libraries, fonts, icons or the protected AEGIS project. Those
+components remain subject to their own terms and notices.

@@ -1,6 +1,8 @@
 # Project license decision summary
 
-No governing PROVENYXIS license is selected by this repository. This document records the Founder decision that remains open; it is not legal advice.
+PROVENYXIS-authored material is licensed under AGPL-3.0-only. This document
+remains a comparison record and is not legal advice; it does not change the
+licenses of third-party components.
 
 | Question | MIT | Apache-2.0 |
 |---|---|---|

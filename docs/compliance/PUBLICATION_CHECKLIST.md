@@ -5,14 +5,14 @@ item is not legal approval.
 
 ## Ownership and license
 
-- [ ] Founder confirms the legal copyright holder(s) for project-authored code,
+- [x] Founder confirms the legal copyright holder(s) for project-authored code,
       documentation, brand assets and generated packaging files.
-- [ ] Founder confirms no employer, client, contractor or contributor claims an
+- [x] Founder confirms no employer, client, contractor or contributor claims an
       interest requiring assignment or additional permission.
-- [ ] Founder authorizes AGPL-3.0-only and approves the copyright notice.
-- [ ] Add the complete, unmodified official AGPLv3 text as `LICENSE`.
-- [ ] Add SPDX identifiers only after the license is effective.
-- [ ] Confirm contributor attribution and contribution terms.
+- [x] Founder authorizes AGPL-3.0-only and approves the copyright notice.
+- [x] Add the complete, unmodified official AGPLv3 text as `LICENSE`.
+- [x] Add SPDX identifiers only after the license is effective.
+- [x] Confirm contributor attribution and contribution terms.
 
 ## Source and corresponding source
 
@@ -59,6 +59,7 @@ item is not legal approval.
 - [ ] Public download URLs and checksums are verified.
 - [ ] Release notes accurately disclose unsigned, preview and model/OCR limits.
 
-Current disposition: **NOT READY FOR PUBLICATION**. Ownership authorization,
-effective license selection, third-party clearance, repository visibility and
-trusted signing remain open.
+Current disposition: **TECHNICALLY PREPARED; NOT AUTHORIZED FOR PUBLIC
+PUBLICATION**. Ownership and license activation are complete. Third-party
+clearance, repository visibility, platform signing and update-feed trust remain
+open.

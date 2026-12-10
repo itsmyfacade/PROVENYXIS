@@ -178,3 +178,11 @@ Canonical ledger for Final Implementation Phase maintenance work. Statuses are e
 - Added regression coverage in `tests/test_host_orchestration.py`: two versions persist and the added clause is present in the extracted evidence.
 - Complete host acceptance passed: regression, release tests, model acceptance, browser, connected AEGIS answerable and insufficient-evidence scenarios. Artifact: `data/runtime/acceptance/connected-integration.json`; host run directory: `C:\\Users\\Badte\\AppData\\Local\\Temp\\atlas-host-acceptance-al_nax0s`.
 - Added `docs/compliance/PUBLICATION_CHECKLIST.md` consolidating ownership, AGPL, Corresponding Source, third-party, security, signing, updater and final acceptance gates.
+
+## Founder authorization and effective AGPL checkpoint
+
+- Founder authorization was received in this execution: PROVENYXIS and its original project-authored code were independently developed by Oneidy Constanza-Garcia, with no reported employer, client, contractor or external-contributor ownership agreement affecting that work. The authorization does not extend to third-party material or the protected AEGIS repository.
+- Added the complete, unmodified official GNU AGPLv3 text at `LICENSE`; set `pyproject.toml` license metadata and `CITATION.cff` to `AGPL-3.0-only`; updated `COPYRIGHT`, `AUTHORS.md`, README, CONTRIBUTING, About, compliance records and the publication checklist.
+- Added `docs/compliance/CORRESPONDING_SOURCE.md` documenting exact release-source, packaging and network-hosted source-access obligations. Preview.24 remains a private-repository historical release until visibility is separately authorized.
+- Added SPDX identifiers to project-authored sources modified in this maintenance line. No third-party or protected AEGIS source was relicensed.
+- The official license activation is technically verified by source inspection and the updated regression assertion. Third-party artifact/license clearance, repository visibility, Windows Authenticode, macOS Developer ID/notarization and production updater trust remain open; no public-release claim is made.

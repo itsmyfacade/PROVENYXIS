@@ -1,4 +1,8 @@
-"""Bounded host acceptance with explicit subprocess argument boundaries."""
+"""Bounded host acceptance with explicit subprocess argument boundaries.
+
+SPDX-License-Identifier: AGPL-3.0-only
+Copyright © 2026 Oneidy Constanza-Garcia
+"""
 
 from __future__ import annotations
 

@@ -22,5 +22,5 @@ historical comparison tooling remains development-only.
 - `pypdfium2` 5.15.2: page rendering passed; text extraction is not provided by the tested API.
 
 The combined adapter is now the production path. Remaining release work is
-artifact-level license and native-dependency review; no governing ATLAS license
-has been assigned or changed.
+artifact-level license and native-dependency review; AGPL-3.0-only now governs
+PROVENYXIS-authored material and does not change the terms of any PDF engine.

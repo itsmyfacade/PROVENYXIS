@@ -1,6 +1,6 @@
 # Release compliance checklist
 
-- [ ] Founder approves project license and distribution modes.
+- [x] Founder approves AGPL-3.0-only for PROVENYXIS-authored material; distribution modes remain separately gated.
 - [ ] PyMuPDF disposition is resolved for each release mode.
 - [x] PyMuPDF is removed from the production `documents` and desktop-release dependency set; it remains development-only for fixture generation and historical comparison.
 - [ ] Tesseract executable, language data and native libraries are hashed and noticed.

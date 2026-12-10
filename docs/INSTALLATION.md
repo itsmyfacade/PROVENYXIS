@@ -24,6 +24,15 @@ py -m venv .venv
 
 Open `http://127.0.0.1:8100/ui`. Model-enabled workflows require separately provisioned, license-reviewed model assets; no model cache is included in the repository or preview artifacts.
 
+## License and corresponding source
+
+PROVENYXIS-authored material is licensed under AGPL-3.0-only; see the
+complete official text in [`LICENSE`](../LICENSE). Release binaries must be
+accompanied by access to the exact corresponding source revision and the
+packaging/build material needed to reproduce them. Third-party dependencies,
+OCR runtimes, native libraries, fonts, icons and model assets retain their own
+licenses and notices.
+
 ## Update limitations
 
 The updater can validate and stage compatible signed metadata in controlled tests. The production public feed, production trust key and unattended installation are not activated. Check the release notes before upgrading and preserve the workspace independently.
