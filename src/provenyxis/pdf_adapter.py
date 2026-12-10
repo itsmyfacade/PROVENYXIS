@@ -1,4 +1,4 @@
-"""Combined permissive PDF extraction adapter for ATLAS."""
+"""Combined permissive PDF extraction adapter for PROVENYXIS."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import os
 def _ocr_image(image):
     import pytesseract
 
-    configured = os.getenv("ATLAS_TESSERACT_CMD")
+    configured = os.getenv("PROVENYXIS_TESSERACT_CMD")
     if configured:
         pytesseract.pytesseract.tesseract_cmd = configured
     elif os.path.exists(r"C:\Program Files\Tesseract-OCR\tesseract.exe"):

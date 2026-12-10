@@ -9,19 +9,19 @@ from fastapi import HTTPException, Request
 def access_policy(request: Request, requested: str = "public") -> str:
     """Derive access from a configured credential-to-role map.
 
-    ``x-atlas-role`` is intentionally ignored. In local development, the
-    optional ``ATLAS_IDENTITIES`` JSON object maps API keys to server-owned
+    ``x-provenyxis-role`` is intentionally ignored. In local development, the
+    optional ``PROVENYXIS_IDENTITIES`` JSON object maps API keys to server-owned
     identities, for example ``{"dev-key": {"role": "admin"}}``. The
     values are configuration, not client assertions.
     """
-    configured = os.getenv("ATLAS_API_KEY")
+    configured = os.getenv("PROVENYXIS_API_KEY")
     if not configured:
         return "public"
-    if request.headers.get("x-atlas-api-key") != configured:
+    if request.headers.get("x-provenyxis-api-key") != configured:
         if requested != "public":
             raise HTTPException(403, "authenticated access is required")
         return "public"
-    identities_raw = os.getenv("ATLAS_IDENTITIES")
+    identities_raw = os.getenv("PROVENYXIS_IDENTITIES")
     if identities_raw:
         try:
             identities = json.loads(identities_raw)

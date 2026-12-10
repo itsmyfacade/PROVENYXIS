@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 
 from .chunk import chunk_text
 from .extract import extract_bytes
-from .store import AtlasStore
+from .store import ProvenyxisStore
 
 
 def _process_payload(store, job_id, document_id, version_id, filename, payload, metadata):
@@ -46,7 +46,7 @@ def _process_payload(store, job_id, document_id, version_id, filename, payload, 
 
 
 def ingest_bytes(
-    store: AtlasStore,
+    store: ProvenyxisStore,
     filename: str,
     payload: bytes,
     department="finance",

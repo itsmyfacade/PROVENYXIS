@@ -1,7 +1,7 @@
 import pytest
 
-from atlas.model_config import model_cache_root
-from atlas.rerank import CrossEncoderReranker
+from provenyxis.model_config import model_cache_root
+from provenyxis.rerank import CrossEncoderReranker
 
 
 def test_cross_encoder_reranks_real_pairs():

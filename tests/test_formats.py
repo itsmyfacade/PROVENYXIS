@@ -4,7 +4,7 @@ import shutil
 
 import pytest
 
-from atlas.extract import extract_bytes
+from provenyxis.extract import extract_bytes
 
 
 def test_pdf_extraction_preserves_page_marker():

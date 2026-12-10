@@ -17,7 +17,7 @@ def build_identity(default_version: str = "0.1.0") -> dict[str, str]:
     }
     path = os.getenv("PROVENYXIS_BUILD_INFO_PATH", "")
     if not path:
-        frontend = Path(os.getenv("ATLAS_FRONTEND_DIR", Path(__file__).parents[2] / "frontend"))
+        frontend = Path(os.getenv("PROVENYXIS_FRONTEND_DIR", Path(__file__).parents[2] / "frontend"))
         path = str(frontend / "build-info.json")
     try:
         packaged = json.loads(Path(path).read_text(encoding="utf-8"))

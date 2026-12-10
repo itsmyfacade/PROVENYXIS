@@ -6,7 +6,7 @@
 .venv\Scripts\python.exe -m pip install -e ".[dev,documents]"
 .venv\Scripts\python.exe scripts\generate_fixtures.py
 $env:PYTHONPATH = "src"
-.venv\Scripts\python.exe -m uvicorn atlas.api:app --host 127.0.0.1 --port 8100
+.venv\Scripts\python.exe -m uvicorn provenyxis.api:app --host 127.0.0.1 --port 8100
 ```
 
 ## Validate
@@ -15,8 +15,8 @@ Use `/health`, `/readiness`, `/docs`, `/ui`, and `/metrics`. Upload with `X-File
 
 ## Recovery
 
-Stop the process, back up `data/runtime/atlas.sqlite3`, and restart. Repeated ingestion of unchanged content is idempotent. A failed new version does not activate its chunks.
+Stop the process, back up `data/runtime/provenyxis.sqlite3`, and restart. Repeated ingestion of unchanged content is idempotent. A failed new version does not activate its chunks.
 
 ## Security
 
-Set `ATLAS_API_KEY` for local authenticated access. Without it, the service exposes only public records. Do not expose this development service to a network without adding a real identity provider, TLS, rate limits, and policy administration.
+Set `PROVENYXIS_API_KEY` for local authenticated access. Without it, the service exposes only public records. Do not expose this development service to a network without adding a real identity provider, TLS, rate limits, and policy administration.

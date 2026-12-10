@@ -60,9 +60,9 @@ def main():
     (TARGET / "evaluation_cases.json").write_text(
         json.dumps(
             {
-                "dataset": "synthetic-atlas-enterprise-corrected-v2",
+                "dataset": "synthetic-provenyxis-enterprise-corrected-v2",
                 "schema_version": "2.1",
-                "source_baseline": "synthetic-atlas-enterprise-v2",
+                "source_baseline": "synthetic-provenyxis-enterprise-v2",
                 "cases": corrected,
             },
             indent=2,

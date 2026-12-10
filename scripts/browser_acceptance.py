@@ -9,8 +9,8 @@ from playwright.sync_api import sync_playwright
 
 
 def main() -> None:
-    base_url = os.getenv("ATLAS_BROWSER_URL", "http://127.0.0.1:8103")
-    output = Path(os.getenv("ATLAS_BROWSER_ARTIFACTS", "data/runtime/browser-acceptance"))
+    base_url = os.getenv("PROVENYXIS_BROWSER_URL", "http://127.0.0.1:8103")
+    output = Path(os.getenv("PROVENYXIS_BROWSER_ARTIFACTS", "data/runtime/browser-acceptance"))
     output.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True)

@@ -1,10 +1,10 @@
 import json
 from pathlib import Path
 
-from atlas.evaluate import evaluate
-from atlas.store import AtlasStore
+from provenyxis.evaluate import evaluate
+from provenyxis.store import ProvenyxisStore
 
-store = AtlasStore(Path(__file__).parents[1] / "data/runtime/atlas.sqlite3")
+store = ProvenyxisStore(Path(__file__).parents[1] / "data/runtime/provenyxis.sqlite3")
 chunks = store.active_chunks()
 budget = next((c for c in chunks if c.source.filename == "finance_budget.txt"), None)
 if budget is None:
@@ -18,7 +18,7 @@ cases = [
 ]
 rows = evaluate(cases, chunks, "hybrid", 5)
 out = {
-    "dataset": "synthetic-atlas-v1",
+    "dataset": "synthetic-provenyxis-v1",
     "cases": len(rows),
     "mode": "hybrid",
     "results": rows,

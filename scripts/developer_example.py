@@ -7,7 +7,7 @@ import time
 
 import httpx
 
-from atlas.client import AtlasClient
+from provenyxis.client import ProvenyxisClient
 
 
 def main() -> None:
@@ -28,7 +28,7 @@ def main() -> None:
         if status["status"] in {"completed", "ready", "failed"}:
             break
         time.sleep(0.1)
-    results = AtlasClient(args.base_url).retrieve("budget actual spend", top_k=3)
+    results = ProvenyxisClient(args.base_url).retrieve("budget actual spend", top_k=3)
     print({"job": status, "retrieved": len(results["results"])})
 
 

@@ -1,11 +1,11 @@
 import time
 
-from atlas.store import AtlasStore
-from atlas.worker import recover_expired_jobs, run_once
+from provenyxis.store import ProvenyxisStore
+from provenyxis.worker import recover_expired_jobs, run_once
 
 
 def test_worker_claims_completes_and_records_attempt(tmp_path):
-    store = AtlasStore(tmp_path / "atlas.sqlite3")
+    store = ProvenyxisStore(tmp_path / "provenyxis.sqlite3")
     store.queue_job("job-1", "doc-1", "doc-1-v1")
 
     result = run_once(store, lambda job: None)
@@ -15,7 +15,7 @@ def test_worker_claims_completes_and_records_attempt(tmp_path):
 
 
 def test_worker_retries_then_fails_after_bound(tmp_path):
-    store = AtlasStore(tmp_path / "atlas.sqlite3")
+    store = ProvenyxisStore(tmp_path / "provenyxis.sqlite3")
     store.queue_job("job-1", "doc-1", "doc-1-v1")
 
     first = run_once(store, lambda job: (_ for _ in ()).throw(RuntimeError("bad")), max_attempts=2)
@@ -29,7 +29,7 @@ def test_worker_retries_then_fails_after_bound(tmp_path):
 
 
 def test_worker_recovers_expired_lease(tmp_path):
-    store = AtlasStore(tmp_path / "atlas.sqlite3")
+    store = ProvenyxisStore(tmp_path / "provenyxis.sqlite3")
     store.queue_job("job-1", "doc-1", "doc-1-v1")
     assert store.claim_job(lease_seconds=-1) == "job-1"
 

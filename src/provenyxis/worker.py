@@ -3,15 +3,15 @@ from __future__ import annotations
 import time
 
 from .ingest import process_queued_job
-from .store import AtlasStore
+from .store import ProvenyxisStore
 
 
-def claim_job(store: AtlasStore, lease_seconds: int = 300):
+def claim_job(store: ProvenyxisStore, lease_seconds: int = 300):
     """Atomically claim one queued job for a short-lived local worker lease."""
     return store.claim_job(lease_seconds)
 
 
-def recover_expired_jobs(store: AtlasStore):
+def recover_expired_jobs(store: ProvenyxisStore):
     with store.connect() as db:
         rows = db.execute(
             "SELECT job_id FROM jobs WHERE status='processing' AND lease_until<?",
@@ -26,7 +26,7 @@ def recover_expired_jobs(store: AtlasStore):
     return len(rows)
 
 
-def run_once(store: AtlasStore, handler, lease_seconds=300, max_attempts=3):
+def run_once(store: ProvenyxisStore, handler, lease_seconds=300, max_attempts=3):
     """Run one durable job through a caller-supplied processing handler."""
     job_id = store.claim_job(lease_seconds)
     if not job_id:
@@ -45,7 +45,7 @@ def run_once(store: AtlasStore, handler, lease_seconds=300, max_attempts=3):
     return store.get_job(job_id)
 
 
-def run_ingest_once(store: AtlasStore, lease_seconds=300, max_attempts=3):
+def run_ingest_once(store: ProvenyxisStore, lease_seconds=300, max_attempts=3):
     """Claim and process one persisted document payload."""
     job_id = store.claim_job(lease_seconds)
     if not job_id:

@@ -7,8 +7,8 @@ Copyright © 2026 Oneidy Constanza-Garcia
 import os
 import sys
 
-from atlas.ingest import ingest_bytes
-from atlas.store import AtlasStore
+from provenyxis.ingest import ingest_bytes
+from provenyxis.store import ProvenyxisStore
 from scripts.host_acceptance import run_stage, seed_legal_acceptance_fixture
 
 
@@ -28,7 +28,7 @@ def test_argument_array_preserves_spaces_and_quotes(tmp_path):
 
 def test_legal_host_fixture_persists_two_versions(tmp_path):
     database = tmp_path / "host.sqlite3"
-    store = AtlasStore(database)
+    store = ProvenyxisStore(database)
     first = ingest_bytes(
         store,
         "legal_contract.md",

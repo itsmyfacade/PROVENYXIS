@@ -1,4 +1,4 @@
-"""Resumable ingestion runner for the generated ATLAS multiformat corpus."""
+"""Resumable ingestion runner for the generated PROVENYXIS multiformat corpus."""
 
 from __future__ import annotations
 
@@ -8,9 +8,9 @@ import json
 import time
 from pathlib import Path
 
-from atlas.ingest import enqueue_bytes
-from atlas.store import AtlasStore
-from atlas.worker import run_ingest_once
+from provenyxis.ingest import enqueue_bytes
+from provenyxis.store import ProvenyxisStore
+from provenyxis.worker import run_ingest_once
 
 ROOT = Path(__file__).parents[1]
 
@@ -32,7 +32,7 @@ def main() -> None:
             if line.strip():
                 completed.add(json.loads(line)["document_id"])
     documents = manifest["documents"][: args.limit]
-    store = AtlasStore(args.db)
+    store = ProvenyxisStore(args.db)
     with args.results.open("a", encoding="utf-8") as output:
         for document in documents:
             document_id = document["document_id"]
@@ -45,7 +45,7 @@ def main() -> None:
                 document["filename"],
                 payload,
                 department=document.get("department", "finance"),
-                project=document.get("project", "atlas-demo"),
+                project=document.get("project", "provenyxis-demo"),
                 document_type=document.get("format", "document"),
                 access_policy=document.get("access_policy", "public"),
                 document_id=document_id,

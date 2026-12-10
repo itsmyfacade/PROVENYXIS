@@ -62,7 +62,7 @@ The cross-platform equivalent is:
 ## Preferences and staging
 
 The System view stores the stable/preview channel and automatic-check preference
-locally. `atlas.updater.UpdatePreferences` writes atomically. Staging uses a
+locally. `provenyxis.updater.UpdatePreferences` writes atomically. Staging uses a
 temporary file in the selected update directory, enforces the manifest size,
 checks SHA-256, and renames only after verification. Failed or cancelled
 downloads remove partial files. Workspace databases and documents are never

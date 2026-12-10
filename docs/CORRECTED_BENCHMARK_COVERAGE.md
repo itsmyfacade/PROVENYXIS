@@ -6,7 +6,7 @@ historical pretrained artifact and does not replace it.
 
 ## Artifact
 
-- Dataset: `synthetic-atlas-enterprise-corrected-v2`
+- Dataset: `synthetic-provenyxis-enterprise-corrected-v2`
 - Artifact: `data/runtime/corrected-deterministic-2000.json`
 - SHA-256: `bfdbf3f0f060d3729e639343498d930d8be388e292bbfa9938fad06022e942ad`
 - Selected cases: 2,000 (`CASE-00000` through `CASE-01999`)
@@ -66,7 +66,7 @@ an explicit, independently verified lineage mapping.
 The verified command was:
 
 ```powershell
-Set-Location "D:\Desktop\Artificial Intelligence\Projects\AEGIS-ATLAS"
+Set-Location "D:\Desktop\Artificial Intelligence\Projects\PROVENYXIS"
 & .\.venv\Scripts\python.exe .\scripts\run_corrected_benchmark.py `
   --mode all `
   --max-cases 2000 `

@@ -14,7 +14,7 @@ from pathlib import Path
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from atlas.updater import UpdateError, load_manifest_bytes
+from provenyxis.updater import UpdateError, load_manifest_bytes
 
 
 def main() -> int:

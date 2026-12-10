@@ -3,7 +3,7 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 
-from atlas.client import AtlasClient
+from provenyxis.client import ProvenyxisClient
 
 AEGIS = Path(
     r"D:\Desktop\Artificial Intelligence\Projects\RAG AI Evidence-Grounded Intelligence System\AEGIS"
@@ -22,17 +22,17 @@ def load_evidence_record():
 
 def main():
     evidence_record = load_evidence_record()
-    response = AtlasClient("http://127.0.0.1:8100").retrieve(
+    response = ProvenyxisClient("http://127.0.0.1:8100").retrieve(
         "budget actual spend", top_k=3
     )
     mapped = [
         evidence_record(
-            evidence_id=f"ATLAS-{item['chunk_id']}",
+            evidence_id=f"PROVENYXIS-{item['chunk_id']}",
             source_type="document",
             source_id=item["source"]["filename"],
             excerpt=item["text"],
             metadata={
-                "atlas_chunk_id": item["chunk_id"],
+                "provenyxis_chunk_id": item["chunk_id"],
                 "document_id": item["document_id"],
                 "version_id": item["version_id"],
             },

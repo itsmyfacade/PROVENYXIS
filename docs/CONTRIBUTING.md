@@ -1,6 +1,6 @@
 # Contributing
 
-ATLAS is an independent educational project. Keep changes reproducible and local.
+PROVENYXIS is an independent educational project. Keep changes reproducible and local.
 
 1. Create an isolated Python environment.
 2. Install `.[dev,documents]`.

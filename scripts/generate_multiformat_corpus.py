@@ -14,7 +14,7 @@ OUT = ROOT / "data" / "synthetic" / "multiformat-v2"
 def scan_image(index: int, extension="png"):
     image = Image.new("RGB", (900, 450), "white")
     draw = ImageDraw.Draw(image)
-    draw.text((40, 40), f"ATLAS SCANNED RECORD {index}", fill="black")
+    draw.text((40, 40), f"PROVENYXIS SCANNED RECORD {index}", fill="black")
     draw.text((40, 100), f"Project Project-{index % 50:02d}", fill="black")
     draw.text((40, 160), f"Approved budget {100000 + index * 125}", fill="black")
     buffer = io.BytesIO()
@@ -112,7 +112,7 @@ def main():
     (OUT / "manifest.json").write_text(
         json.dumps(
             {
-                "dataset": "synthetic-atlas-multiformat-v2",
+                "dataset": "synthetic-provenyxis-multiformat-v2",
                 "schema_version": "2.0",
                 "documents": records,
             },

@@ -1,4 +1,4 @@
-"""Bounded ATLAS environment diagnostics; never installs or changes the host."""
+"""Bounded PROVENYXIS environment diagnostics; never installs or changes the host."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from atlas.model_config import model_environment
+from provenyxis.model_config import model_environment
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def find_tesseract():
     candidates = [
         shutil.which("tesseract"),
-        os.getenv("ATLAS_TESSERACT_CMD"),
+        os.getenv("PROVENYXIS_TESSERACT_CMD"),
         r"C:\Program Files\Tesseract-OCR\tesseract.exe",
     ]
     return next((candidate for candidate in candidates if candidate and Path(candidate).exists()), None)
@@ -53,7 +53,7 @@ def main() -> int:
         "tesseract": {"ok": find_tesseract() is not None, "detail": find_tesseract() or "not found"},
         "docker": command_status(["docker", "info", "--format", "{{.ServerVersion}}"]),
         "git_worktree": command_status(["git", "status", "--short"]),
-        "api_import": command_status([sys.executable, "-c", "from atlas.api import app; print(app.title)"] .copy()),
+        "api_import": command_status([sys.executable, "-c", "from provenyxis.api import app; print(app.title)"] .copy()),
         "disk_free_bytes": {"ok": True, "detail": shutil.disk_usage(ROOT).free},
     }
     print(json.dumps(checks, indent=2, sort_keys=True))

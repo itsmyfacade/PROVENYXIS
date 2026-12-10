@@ -17,14 +17,14 @@ from .ingest import enqueue_bytes, ingest_bytes
 from .rerank import CrossEncoderReranker
 from .retrieval import search
 from .semantic import SemanticEmbedder
-from .store import AtlasStore
+from .store import ProvenyxisStore
 from .updater import UpdateError, fetch_manifest
 
 app = FastAPI(title="PROVENYXIS Enterprise Document Intelligence API", version="0.1.0")
-store = AtlasStore(os.getenv("ATLAS_DB_PATH", "data/runtime/atlas.sqlite3"))
+store = ProvenyxisStore(os.getenv("PROVENYXIS_DB_PATH", "data/runtime/provenyxis.sqlite3"))
 _semantic_provider = None
 _reranker = None
-_public_demo = os.getenv("ATLAS_PUBLIC_DEMO", "0") == "1"
+_public_demo = os.getenv("PROVENYXIS_PUBLIC_DEMO", "0") == "1"
 _request_window: list[float] = []
 
 
@@ -34,13 +34,13 @@ async def public_demo_guard(request: Request, call_next):
     if _public_demo:
         now = time.monotonic()
         _request_window[:] = [stamp for stamp in _request_window if now - stamp < 60]
-        if len(_request_window) >= int(os.getenv("ATLAS_PUBLIC_RATE_LIMIT", "120")):
+        if len(_request_window) >= int(os.getenv("PROVENYXIS_PUBLIC_RATE_LIMIT", "120")):
             return JSONResponse({"detail": "public demo rate limit exceeded"}, status_code=429)
         _request_window.append(now)
         if (
             request.method in {"POST", "PUT", "PATCH", "DELETE"}
             and request.url.path.startswith("/v1/documents")
-            and os.getenv("ATLAS_PUBLIC_DEMO_UPLOADS", "0") != "1"
+            and os.getenv("PROVENYXIS_PUBLIC_DEMO_UPLOADS", "0") != "1"
         ):
             return JSONResponse({"detail": "public demo uploads are disabled"}, status_code=403)
     response = await call_next(request)
@@ -172,13 +172,13 @@ def retrieve(request: RetrievalRequest, http_request: Request):
     policy = access_policy(http_request, request.access_policy)
     chunks = store.active_chunks(request.department, request.project, policy)
     embedder = None
-    if request.mode == "semantic" or os.getenv("ATLAS_SEMANTIC_MODEL"):
+    if request.mode == "semantic" or os.getenv("PROVENYXIS_SEMANTIC_MODEL"):
         global _semantic_provider
         if _semantic_provider is None:
             try:
                 _semantic_provider = SemanticEmbedder(
                     os.getenv(
-                        "ATLAS_SEMANTIC_MODEL", "sentence-transformers/all-MiniLM-L6-v2"
+                        "PROVENYXIS_SEMANTIC_MODEL", "sentence-transformers/all-MiniLM-L6-v2"
                     )
                 )
             except RuntimeError as exc:
@@ -189,8 +189,8 @@ def retrieve(request: RetrievalRequest, http_request: Request):
         if _reranker is None:
             try:
                 _reranker = CrossEncoderReranker(
-                    os.getenv("ATLAS_RERANKER_MODEL", "cross-encoder/ms-marco-MiniLM-L6-v2"),
-                    os.getenv("ATLAS_MODEL_LOCAL_ONLY", "0") == "1",
+                    os.getenv("PROVENYXIS_RERANKER_MODEL", "cross-encoder/ms-marco-MiniLM-L6-v2"),
+                    os.getenv("PROVENYXIS_MODEL_LOCAL_ONLY", "0") == "1",
                 )
             except RuntimeError as exc:
                 raise HTTPException(503, str(exc)) from exc
@@ -210,25 +210,25 @@ def retrieve(request: RetrievalRequest, http_request: Request):
 
 @app.get("/ui")
 def ui():
-    frontend_dir = Path(os.getenv("ATLAS_FRONTEND_DIR", str(Path(__file__).parents[2] / "frontend")))
+    frontend_dir = Path(os.getenv("PROVENYXIS_FRONTEND_DIR", str(Path(__file__).parents[2] / "frontend")))
     return FileResponse(frontend_dir / "index.html")
 
 
 @app.get("/styles.css")
 def styles():
-    frontend_dir = Path(os.getenv("ATLAS_FRONTEND_DIR", str(Path(__file__).parents[2] / "frontend")))
+    frontend_dir = Path(os.getenv("PROVENYXIS_FRONTEND_DIR", str(Path(__file__).parents[2] / "frontend")))
     return FileResponse(frontend_dir / "styles.css", media_type="text/css")
 
 
 @app.get("/app.js")
 def frontend_script():
-    frontend_dir = Path(os.getenv("ATLAS_FRONTEND_DIR", str(Path(__file__).parents[2] / "frontend")))
+    frontend_dir = Path(os.getenv("PROVENYXIS_FRONTEND_DIR", str(Path(__file__).parents[2] / "frontend")))
     return FileResponse(frontend_dir / "app.js", media_type="application/javascript")
 
 
 @app.get("/provenyxis-mark.svg")
 def brand_mark():
-    frontend_dir = Path(os.getenv("ATLAS_FRONTEND_DIR", str(Path(__file__).parents[2] / "frontend")))
+    frontend_dir = Path(os.getenv("PROVENYXIS_FRONTEND_DIR", str(Path(__file__).parents[2] / "frontend")))
     return FileResponse(frontend_dir / "provenyxis-mark.svg", media_type="image/svg+xml")
 
 
@@ -306,7 +306,7 @@ def jobs(request: Request):
 @app.get("/v1/benchmarks")
 def benchmarks(request: Request):
     access_policy(request)
-    runtime = Path(os.getenv("ATLAS_RUNTIME_DIR", "data/runtime"))
+    runtime = Path(os.getenv("PROVENYXIS_RUNTIME_DIR", "data/runtime"))
     artifacts = []
     patterns = ("*benchmark*.json", "*pretrained*.json", "specialized-evaluations*.json", "*lineage-audit*.json")
     paths = sorted({path for pattern in patterns for path in runtime.glob(pattern)})
@@ -344,7 +344,7 @@ def evidence(chunk_id: str, request: Request):
 @app.get("/metrics")
 def metrics(request: Request):
     access_policy(request)
-    return f"# HELP atlas_documents_total Indexed documents\n# TYPE atlas_documents_total gauge\natlas_documents_total {len(store.list_documents())}\n"
+    return f"# HELP provenyxis_documents_total Indexed documents\n# TYPE provenyxis_documents_total gauge\nprovenyxis_documents_total {len(store.list_documents())}\n"
 
 
 @app.post("/v1/finance/variance")

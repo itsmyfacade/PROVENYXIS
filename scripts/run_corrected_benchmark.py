@@ -8,10 +8,10 @@ import tempfile
 import time
 from pathlib import Path
 
-from atlas.evaluate import metrics
-from atlas.ingest import ingest_bytes
-from atlas.retrieval import RetrievalIndex
-from atlas.store import AtlasStore
+from provenyxis.evaluate import metrics
+from provenyxis.ingest import ingest_bytes
+from provenyxis.retrieval import RetrievalIndex
+from provenyxis.store import ProvenyxisStore
 
 ROOT = Path(__file__).parents[1]
 
@@ -33,7 +33,7 @@ def main():
     parser.add_argument("--max-cases", type=int, default=None)
     parser.add_argument("--output", default=None)
     parser.add_argument("--checkpoint-every", type=int, default=25)
-    parser.add_argument("--database", default=None, help="existing ATLAS SQLite database; skips corpus re-ingestion")
+    parser.add_argument("--database", default=None, help="existing PROVENYXIS SQLite database; skips corpus re-ingestion")
     args = parser.parse_args()
     started = time.perf_counter()
     source = ROOT / "data" / "synthetic" / "enterprise"
@@ -48,12 +48,12 @@ def main():
         cases = cases[: args.max_cases]
     if args.database:
         progress(f"opening existing database {args.database}")
-        store = AtlasStore(Path(args.database) if Path(args.database).is_absolute() else ROOT / args.database)
+        store = ProvenyxisStore(Path(args.database) if Path(args.database).is_absolute() else ROOT / args.database)
         temporary_context = None
     else:
-        temporary_context = tempfile.TemporaryDirectory(prefix="atlas-corrected-")
+        temporary_context = tempfile.TemporaryDirectory(prefix="provenyxis-corrected-")
         progress(f"initializing temporary index for {len(manifest['documents'])} documents")
-        store = AtlasStore(Path(temporary_context.name) / "benchmark.sqlite3")
+        store = ProvenyxisStore(Path(temporary_context.name) / "benchmark.sqlite3")
         for document in manifest["documents"]:
             ingest_bytes(
                 store,
@@ -81,7 +81,7 @@ def main():
     index = RetrievalIndex(chunks)
     output = {
         "status": "running",
-        "dataset": "synthetic-atlas-enterprise-corrected-v2",
+        "dataset": "synthetic-provenyxis-enterprise-corrected-v2",
         "cases": len(cases),
         "eligible_answerable_non_ocr": len(eligible),
         "blocked_ocr": blocked,

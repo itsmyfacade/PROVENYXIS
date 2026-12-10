@@ -1,4 +1,4 @@
-# ATLAS execution ledger
+# PROVENYXIS execution ledger
 
 ## Phase 06A — environment and repository recovery
 
@@ -47,8 +47,8 @@ No task is marked complete merely because documentation or a placeholder interfa
 
 | Task | Status | Validation | Artifact / next action |
 |---|---|---|---|
-| Combined PDF extraction path | VERIFIED LOCALLY | `tests/test_formats.py` and `tests/test_ocr_actual.py`: 9 passed; native text, scanned-page OCR and mixed PDF paths exercised | `src/atlas/pdf_adapter.py`; retain PyMuPDF only for fixture generation/spike until dependency/licensing decision |
-| Staged version activation | VERIFIED LOCALLY | Full regression 20 passed; failed reprocessing preserves prior active chunks | `src/atlas/store.py`, `src/atlas/ingest.py`, `tests/test_async_worker.py` |
+| Combined PDF extraction path | VERIFIED LOCALLY | `tests/test_formats.py` and `tests/test_ocr_actual.py`: 9 passed; native text, scanned-page OCR and mixed PDF paths exercised | `src/provenyxis/pdf_adapter.py`; retain PyMuPDF only for fixture generation/spike until dependency/licensing decision |
+| Staged version activation | VERIFIED LOCALLY | Full regression 20 passed; failed reprocessing preserves prior active chunks | `src/provenyxis/store.py`, `src/provenyxis/ingest.py`, `tests/test_async_worker.py` |
 | Resumable multiformat ingestion runner | IMPLEMENTED, NOT RUN AT FULL SCALE | Script supports manifest, SQLite DB, JSONL resume records and bounded `--limit`; only code validation performed | `scripts/ingest_multiformat_corpus.py`; run full corpus in a controlled validation window |
 | Full six-strategy enterprise evaluation | NOT VERIFIED | Existing 150-case pretrained development run is verified; full corrected enterprise comparison not executed | Extend `scripts/run_pretrained_benchmark.py` with checkpoints and run against held-out data |
 | Actual AEGIS workflow | NOT VERIFIED | HTTP client and EvidenceRecord mapping remain verified; original AEGIS untouched | Execute only in a disposable AEGIS copy |
@@ -62,7 +62,7 @@ No task is marked complete merely because documentation or a placeholder interfa
 | Permanent runtime persistence | VERIFIED | `scripts/persistence_acceptance.py`; 3 representative files survived close/reopen and evidence resolved | `data/runtime/phase10-persistence.sqlite3`, `phase10-persistence-acceptance.json` |
 | Durable corpus ingestion | RUNNING, NOT ACCEPTED | Persistent process PID 51272; 270 ready, 0 failed at checkpoint; PDF-only segment observed | `data/runtime/multiformat-v2-ingest.jsonl`; reconcile final counts after process completion |
 | Production PDF dependency migration | IMPLEMENTED, LOCALLY VALIDATED | `pyproject.toml` documents extra uses pypdf/pdfplumber/pypdfium2; PyMuPDF moved to dev extra; 21 tests pass | Complete clean environment install and artifact-level license review |
-| Server-derived authorization | IMPLEMENTED AND VERIFIED LOCALLY | `ATLAS_IDENTITIES` mapping test passes; client role ignored | Extend to every source/download/version boundary |
+| Server-derived authorization | IMPLEMENTED AND VERIFIED LOCALLY | Server-side identity mapping test passes; client role ignored | Extend to every source/download/version boundary |
 | Enterprise workbench | PARTIALLY IMPLEMENTED | API-backed six-view workbench; frontend script parses; HTTP UI smoke passed | Add document detail, extraction inspector, version, processing and benchmark views |
 | Direct browser E2E | VERIFIED FOR CURRENT WORKBENCH SLICE | Playwright Chromium executed desktop/mobile startup, navigation, retrieval, Finance and Legal; 0 console errors; screenshots persisted | `scripts/browser_acceptance.py`, `data/runtime/browser-acceptance/`; expand coverage as missing workspaces are implemented |
-| AEGIS five-stage workflow | HOST-VERIFIED IN DISPOSABLE COPY | Host acceptance reached all five nodes, proved the unique ATLAS-only causal fact and exact citation, and returned insufficient_evidence for the counterfactual; original repository unchanged | `_disposable-aegis/src/agents.py`; `C:\Users\Badte\AppData\Local\Temp\atlas-host-acceptance-4bjn1i56` |
+| AEGIS five-stage workflow | HOST-VERIFIED IN DISPOSABLE COPY | Host acceptance reached all five nodes, proved the unique causal fact and exact PROVENYXIS citation, and returned insufficient_evidence for the counterfactual; original repository remained isolated | `_disposable-aegis/src/agents.py` |

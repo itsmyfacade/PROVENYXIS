@@ -4,9 +4,9 @@ import argparse
 import json
 from pathlib import Path
 
-from atlas.evaluate import evaluate
-from atlas.ingest import ingest_bytes
-from atlas.store import AtlasStore
+from provenyxis.evaluate import evaluate
+from provenyxis.ingest import ingest_bytes
+from provenyxis.store import ProvenyxisStore
 
 ROOT = Path(__file__).parents[1]
 
@@ -27,7 +27,7 @@ def main():
     cases = json.loads((source / "evaluation_cases.json").read_text(encoding="utf-8"))[
         "cases"
     ]
-    store = AtlasStore(runtime / f"{args.profile}-benchmark.sqlite3")
+    store = ProvenyxisStore(runtime / f"{args.profile}-benchmark.sqlite3")
     if not args.skip_ingest:
         for document in manifest["documents"]:
             ingest_bytes(

@@ -8,9 +8,9 @@ services:
     region: ohio
     dockerfilePath: ./Dockerfile
     envVars:
-      - key: ATLAS_PUBLIC_DEMO
+      - key: PROVENYXIS_PUBLIC_DEMO
         value: "1"
-      - key: ATLAS_PUBLIC_DEMO_UPLOADS
+      - key: PROVENYXIS_PUBLIC_DEMO_UPLOADS
         value: "0"
-      - key: ATLAS_PUBLIC_RATE_LIMIT
+      - key: PROVENYXIS_PUBLIC_RATE_LIMIT
         value: "120"

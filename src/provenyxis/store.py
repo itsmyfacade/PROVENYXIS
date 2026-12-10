@@ -11,8 +11,8 @@ from .models import EvidenceChunk, SourceReference
 SCHEMA = """CREATE TABLE IF NOT EXISTS documents (document_id TEXT PRIMARY KEY, filename TEXT NOT NULL, department TEXT NOT NULL, project TEXT NOT NULL, document_type TEXT NOT NULL, active_version_id TEXT, access_policy TEXT NOT NULL); CREATE TABLE IF NOT EXISTS versions (version_id TEXT PRIMARY KEY, document_id TEXT NOT NULL, content_hash TEXT NOT NULL, created_at TEXT NOT NULL, status TEXT NOT NULL, metadata_json TEXT NOT NULL); CREATE TABLE IF NOT EXISTS chunks (chunk_id TEXT PRIMARY KEY, document_id TEXT NOT NULL, version_id TEXT NOT NULL, text TEXT NOT NULL, department TEXT NOT NULL, project TEXT NOT NULL, document_type TEXT NOT NULL, access_policy TEXT NOT NULL, source_json TEXT NOT NULL, content_hash TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1); CREATE TABLE IF NOT EXISTS jobs (job_id TEXT PRIMARY KEY, document_id TEXT NOT NULL, version_id TEXT NOT NULL, status TEXT NOT NULL, error TEXT, attempts INTEGER NOT NULL DEFAULT 0, available_at REAL NOT NULL DEFAULT 0, lease_until REAL, stage TEXT NOT NULL DEFAULT 'queued'); CREATE TABLE IF NOT EXISTS job_payloads (job_id TEXT PRIMARY KEY, filename TEXT NOT NULL, payload BLOB NOT NULL, metadata_json TEXT NOT NULL);"""
 
 
-class AtlasStore:
-    def __init__(self, path: str | Path = "data/runtime/atlas.sqlite3"):
+class ProvenyxisStore:
+    def __init__(self, path: str | Path = "data/runtime/provenyxis.sqlite3"):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.connect() as db:

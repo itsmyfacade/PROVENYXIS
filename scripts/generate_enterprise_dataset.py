@@ -143,7 +143,7 @@ def main():
     documents = build_documents(document_count, output)
     cases = build_cases(documents, case_count, partition_sizes)
     manifest = {
-        "dataset": f"synthetic-atlas-{args.profile}-v2",
+        "dataset": f"synthetic-provenyxis-{args.profile}-v2",
         "schema_version": "2.0",
         "seed": SEED,
         "profile": args.profile,

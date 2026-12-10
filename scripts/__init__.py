@@ -1,1 +1,1 @@
-"""Executable ATLAS development and acceptance utilities."""
+"""Executable PROVENYXIS development and acceptance utilities."""

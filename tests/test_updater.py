@@ -9,7 +9,7 @@ from threading import Event
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from atlas.updater import (
+from provenyxis.updater import (
     UpdateError,
     UpdateManifest,
     UpdatePreferences,
@@ -34,7 +34,7 @@ def manifest(tmp_path: Path, payload: bytes = b"installer") -> UpdateManifest:
 
 def test_manifest_rejects_wrong_product_and_path_traversal(tmp_path):
     with pytest.raises(UpdateError):
-        UpdateManifest.from_dict({"product": "ATLAS"})
+        UpdateManifest.from_dict({"product": "LEGACY"})
     item = manifest(tmp_path)
     bad = json.loads(json.dumps(item.__dict__))
     bad["artifact_name"] = "../escape.exe"

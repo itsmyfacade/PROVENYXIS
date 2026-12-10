@@ -14,8 +14,8 @@ uploading the artifact.
 
 ## Compatibility identifiers
 
-The Python package remains internally named `atlas`, and environment variables
-remain `ATLAS_*` until a versioned migration is proven safe for existing
+The Python package is named `provenyxis`, and environment variables
+use the `PROVENYXIS_*` namespace after the versioned identity migration; existing
 workspaces and AEGIS. These are compatibility identifiers, not current product
 branding.
 

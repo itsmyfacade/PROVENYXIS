@@ -19,7 +19,7 @@ The desktop runtime uses a user-writable workspace selected by the application o
 ```powershell
 py -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".[dev,documents]"
-.\.venv\Scripts\python.exe -m uvicorn src.atlas.api:app --host 127.0.0.1 --port 8100
+.\.venv\Scripts\python.exe -m uvicorn src.provenyxis.api:app --host 127.0.0.1 --port 8100
 ```
 
 Open `http://127.0.0.1:8100/ui`. Model-enabled workflows require separately provisioned, license-reviewed model assets; no model cache is included in the repository or preview artifacts.

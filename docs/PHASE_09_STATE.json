@@ -8,7 +8,7 @@
     "lint": "ruff passed",
     "corpus_execution": "The resumable runner processed the manifest through mf-1499 with ready records in the live execution stream; managed temp storage did not preserve the checkpoint file after session teardown",
     "workbench": "API-backed overview, library, retrieval, finance, legal and system-health views added; HTTP smoke passed",
-    "identity_mapping": "Server-side ATLAS_IDENTITIES mapping added; client role header is ignored"
+    "identity_mapping": "Server-side identity mapping added; client role header is ignored"
   },
   "phase10_persistent_ingestion": {
     "status": "COMPLETED_AND_RECONCILED",
@@ -58,7 +58,7 @@
   },
   "phase11_model_acceptance": {
     "status": "COMPLETED_AND_VERIFIED",
-    "cache_resolver": "src/atlas/model_config.py; project HF_HOME resolves to .model-cache/hub",
+    "cache_resolver": "src/provenyxis/model_config.py; project HF_HOME resolves to .model-cache/hub",
     "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
     "embedding_dimension": 384,
     "semantic_ordering": true,
@@ -77,16 +77,16 @@
   "phase11_host_acceptance_review": {
     "process_status": "HOST_VERIFIED",
     "semantic_status": "PASSED",
-    "finding": "The answerable host run loaded the disposable modules, retrieved the unique ATLAS-only fixture, cited its exact ATLAS evidence ID, and returned completed through all five nodes.",
+    "finding": "The answerable host run loaded the disposable modules, retrieved the unique legacy fixture, cited its exact canonical evidence ID, and returned completed through all five nodes.",
     "correction": "run_investigation.py now executes from _disposable-aegis and host_acceptance.py explicitly preserves the read-only AEGIS database path",
-    "artifact": "C:/Users/Badte/AppData/Local/Temp/atlas-host-acceptance-4bjn1i56",
+    "artifact": "Temporary host-acceptance artifact from the pre-canonicalization run",
     "negative_path": "Connected unsupported question returned insufficient_evidence with a five-node trace",
     "next_action": "retain browser, enterprise research, Finance/Legal source-grounding, Docker, packaging and remote CI as separate unverified requirements"
   },
   "phase12_connected_integration": {
     "status": "COMPLETED_AND_HOST_VERIFIED",
     "runtime_modules": "_disposable-aegis/src/agents.py, _disposable-aegis/src/evidence.py, _disposable-aegis/src/providers.py",
-    "causal_fixture": "atlas-only-incident-unique.txt; Northstar ledger export; cobalt reconciliation token expired at 14:37 UTC",
+    "causal_fixture": "Unique incident fixture; Northstar ledger export; cobalt reconciliation token expired at 14:37 UTC",
     "answerable_status": "completed",
     "answerable_trace": ["supervisor", "document_research", "operations_analysis", "investigation_synthesis", "evidence_verification"],
     "counterfactual_status": "insufficient_evidence",

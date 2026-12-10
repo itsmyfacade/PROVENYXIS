@@ -1,14 +1,14 @@
 from pathlib import Path
 
-from atlas.ingest import ingest_bytes
-from atlas.store import AtlasStore
+from provenyxis.ingest import ingest_bytes
+from provenyxis.store import ProvenyxisStore
 
 ROOT = Path(__file__).parents[1]
-store = AtlasStore(ROOT / "data/runtime/atlas.sqlite3")
+store = ProvenyxisStore(ROOT / "data/runtime/provenyxis.sqlite3")
 fixtures = [
     (
         "finance_budget.txt",
-        b"Project Atlas budget is 120000. Actual spend is 105000. Forecast remains 118000.",
+        b"Project Northstar budget is 120000. Actual spend is 105000. Forecast remains 118000.",
         "finance",
     ),
     (
@@ -24,5 +24,5 @@ fixtures = [
 ]
 for name, payload, department in fixtures:
     print(
-        ingest_bytes(store, name, payload, department, "atlas", "synthetic", "public")
+        ingest_bytes(store, name, payload, department, "provenyxis", "synthetic", "public")
     )
