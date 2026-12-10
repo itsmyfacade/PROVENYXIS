@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import tomllib
 from importlib import metadata
 from pathlib import Path
 
@@ -13,7 +15,13 @@ ROOT = Path(__file__).parents[1]
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate a third-party notice manifest.")
     parser.add_argument("--output", type=Path, default=ROOT / "data" / "runtime" / "THIRD_PARTY_NOTICES.json")
+    parser.add_argument("--version", default=None)
+    parser.add_argument("--source-commit", default=os.getenv("GITHUB_SHA", "unknown"))
+    parser.add_argument("--artifact-scope", default="current isolated Python environment")
     args = parser.parse_args()
+    with (ROOT / "pyproject.toml").open("rb") as handle:
+        project_version = tomllib.load(handle)["project"]["version"]
+    version = args.version or os.getenv("PROVENYXIS_VERSION") or project_version
     entries = []
     for distribution in sorted(metadata.distributions(), key=lambda item: item.metadata.get("Name", "").lower()):
         name = distribution.metadata.get("Name") or "unknown"
@@ -32,7 +40,9 @@ def main() -> None:
         json.dumps(
             {
                 "product": "PROVENYXIS",
-                "scope": "installed Python environment",
+                "version": version,
+                "source_commit": args.source_commit,
+                "scope": args.artifact_scope,
                 "warning": "This manifest is not a substitute for legal review of bundled native binaries, OCR assets or model weights.",
                 "packages": entries,
             },

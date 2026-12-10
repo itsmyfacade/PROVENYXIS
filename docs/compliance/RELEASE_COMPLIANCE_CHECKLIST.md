@@ -2,6 +2,7 @@
 
 - [ ] Founder approves project license and distribution modes.
 - [ ] PyMuPDF disposition is resolved for each release mode.
+- [x] PyMuPDF is removed from the production `documents` and desktop-release dependency set; it remains development-only for fixture generation and historical comparison.
 - [ ] Tesseract executable, language data and native libraries are hashed and noticed.
 - [ ] Model revisions, hashes, cards and license texts are pinned.
 - [ ] Complete Python/JavaScript/Rust/native SBOM is generated.

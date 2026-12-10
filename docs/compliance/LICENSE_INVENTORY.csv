@@ -2,7 +2,7 @@ component,version,origin,license_or_expression,mode_status,evidence,notes
 fastapi,0.165.2,PyPI,MIT,APPROVED WITH OBLIGATIONS,package metadata,retain notices
 uvicorn,0.56.0,PyPI,BSD-3-Clause,APPROVED WITH OBLIGATIONS,package metadata,retain notices
 pydantic,2.14.4,PyPI,MIT,APPROVED WITH OBLIGATIONS,package metadata,retain notices
-PyMuPDF,2.2,PyPI,AGPL-3.0-or-later OR commercial,REQUIRES FOUNDER DECISION,https://pypi.org/project/PyMuPDF/,distribution mode must be selected before packaging
+PyMuPDF,environment-dependent,PyPI,AGPL-3.0-or-later OR commercial,DEV ONLY / REQUIRES REVIEW,https://pypi.org/project/PyMuPDF/,used by fixture-generation tests and historical comparison tooling; removed from documents and desktop release extras; do not bundle
 openpyxl,3.1.5,PyPI,MIT,APPROVED WITH OBLIGATIONS,package metadata,retain notices
 python-pptx,1.0.2,PyPI,MIT,APPROVED WITH OBLIGATIONS,package metadata,retain notices
 Pillow,13.0.0,PyPI,HPND,APPROVED WITH OBLIGATIONS,package metadata,retain notices

@@ -29,10 +29,18 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force release | Out-Null
-          python scripts/generate_python_sbom.py --output release/provenyxis-python-sbom.json
-          python scripts/generate_third_party_notices.py --output release/THIRD_PARTY_NOTICES.json
+          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          python scripts/generate_python_sbom.py --output release/provenyxis-python-sbom.json --version $version --source-commit $env:GITHUB_SHA --artifact-scope "windows-x64 preview executable build environment"
+          python scripts/generate_third_party_notices.py --output release/THIRD_PARTY_NOTICES.json --version $version --source-commit $env:GITHUB_SHA --artifact-scope "windows-x64 preview executable build environment"
           python -c "import json; json.load(open('release/provenyxis-python-sbom.json', encoding='utf-8')); json.load(open('release/THIRD_PARTY_NOTICES.json', encoding='utf-8'))"
       - run: pyinstaller --noconfirm --clean desktop/PROVENYXIS.spec
+      - name: Inspect packaged archive inventory
+        shell: pwsh
+        run: |
+          pyi-archive_viewer --brief dist/PROVENYXIS.exe | Out-File "$env:RUNNER_TEMP\provenyxis-archive-inventory.txt" -Encoding utf8
+          $entries = Get-Content "$env:RUNNER_TEMP\provenyxis-archive-inventory.txt"
+          $forbidden = $entries | Select-String -Pattern '(?i)(^|[\\/])(fitz|pymupdf)([\\/]|$)|\.(safetensors|onnx|pt|pth|bin)$'
+          if ($forbidden) { $forbidden | ForEach-Object { Write-Error $_ }; throw "Unexpected optional PyMuPDF/model asset found in Windows package" }
       - name: Smoke-test packaged executable
         shell: pwsh
         run: |
@@ -116,6 +124,7 @@ jobs:
             PROVENYXIS-*-windows-x64-setup.exe.sha256
             release/provenyxis-python-sbom.json
             release/THIRD_PARTY_NOTICES.json
+            ${{ runner.temp }}/provenyxis-archive-inventory.txt
 
   macos:
     strategy:
@@ -192,15 +201,13 @@ jobs:
           trap cleanup EXIT
           for i in $(seq 1 40); do curl --fail --silent http://127.0.0.1:18103/health >/dev/null && break; sleep 0.5; done
           curl --fail --silent http://127.0.0.1:18103/readiness >/dev/null
+          python scripts/create_pdf_fixture.py \
+            --output "$RUNNER_TEMP/provenyxis-acceptance.pdf" \
+            --text "PROVENYXIS macOS acceptance evidence: PDF source is retrievable."
           python - <<'PY'
           import os
           from pathlib import Path
-          import fitz
           root = Path(os.environ["RUNNER_TEMP"])
-          pdf = fitz.open()
-          page = pdf.new_page()
-          page.insert_text((72, 72), "PROVENYXIS macOS acceptance evidence: PDF source is retrievable.")
-          (root / "provenyxis-acceptance.pdf").write_bytes(pdf.tobytes())
           (root / "provenyxis-acceptance.txt").write_text(
               "PROVENYXIS macOS acceptance evidence: TXT source is retrievable.", encoding="utf-8"
           )

@@ -6,7 +6,7 @@ project does not currently declare a project license in this repository.
 ## Initial disposition
 
 - Standard permissive Python dependencies are suitable for further review for local development and a source-available educational demo, subject to notices.
-- PyMuPDF 2.2 requires a Founder decision before distributing proprietary or commercial ATLAS artifacts. Its PyPI listing identifies AGPL and commercial licensing paths.
+- PyMuPDF is development-only for fixture generation and historical comparison; it was removed from the `documents` extra so the production API and desktop release installation do not request it. Any distribution of development environments that installs the `dev` extra still requires review of its AGPL/commercial licensing paths.
 - Tesseract upstream licensing and the installed Windows distributor package must be audited separately before bundling binaries or language data.
 - The two Hugging Face models identify Apache-2.0 model licenses, but exact revisions, base-model lineage, dataset terms and redistribution mode require review before shipping model packs.
 - No model cache, generated corpus, installer, or native OCR installation is approved for public redistribution by this document.

@@ -92,7 +92,7 @@ Canonical ledger for Final Implementation Phase maintenance work. Statuses are e
 - History/current-tree review found no tracked credential values, private databases, model caches, personal documents, release binaries or large tracked blobs. `.env.example` contains only the placeholder variable name `ATLAS_API_KEY` and no secret value.
 - Added public-maintainer documentation: root `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, `docs/PLATFORM_SUPPORT.md`, `docs/INSTALLATION.md`, pull-request template and GitHub issue templates.
 - Independent validation after the documentation changes: 45 tests passed; Ruff, compilation, GitHub YAML parsing and `git diff --check` passed.
-- Public release remains gated: no governing project license is assigned; PyMuPDF, Tesseract/OCR assets, model weights/tokenizers, native dependencies and complete transitive redistribution obligations require Founder/legal review. Repository visibility remains private.
+- Public release remains gated: no governing project license is assigned; Tesseract/OCR assets, model weights/tokenizers, native dependencies and complete transitive redistribution obligations require Founder/legal review. PyMuPDF was removed from production/document and desktop-release extras; it remains development-only. Repository visibility remains private.
 - Reconciled ledger count after adding PUB-04: 57 requirements — 45 VERIFIED, 4 IMPLEMENTED_UNVERIFIED, 7 PARTIAL, 1 BLOCKED_EXTERNAL, 0 NOT_STARTED, 0 FAILED.
 
 ## Execution 04 checkpoint

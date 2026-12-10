@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 SCRIPT = Path(__file__).parents[1] / "scripts" / "release_source.py"
@@ -75,3 +76,11 @@ def test_release_review_preserves_unrelated_staged_changes(tmp_path):
     assert result.returncode == 2
     staged = subprocess.run(["git", "diff", "--cached", "--name-only"], cwd=tmp_path, text=True, capture_output=True, check=True).stdout.splitlines()
     assert staged == ["unrelated.txt"]
+
+
+def test_pymupdf_is_development_only():
+    root = Path(__file__).parents[1]
+    with (root / "pyproject.toml").open("rb") as handle:
+        optional = tomllib.load(handle)["project"]["optional-dependencies"]
+    assert not any(item.lower().startswith("pymupdf") for item in optional["documents"])
+    assert any(item.lower().startswith("pymupdf") for item in optional["dev"])
