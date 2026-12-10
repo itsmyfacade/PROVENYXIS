@@ -202,3 +202,9 @@ Canonical ledger for Final Implementation Phase maintenance work. Statuses are e
 - Current reachable Git objects contain no tracked databases, credential patterns, private keys, model weights, release binaries, personal documents or disposable AEGIS checkout. Ignored local runtime/cache paths remain excluded.
 - Added `docs/compliance/PUBLIC_SOURCE_GATE.md` and an exact deployed-commit source link in the About view. Repository visibility remains private; anonymous Corresponding Source access cannot be verified until visibility is authorized.
 - Public source disposition remains **BLOCKED** pending Founder decisions on historical release treatment, visibility, third-party artifact clearance and repository security controls. This is separate from trusted desktop distribution, which remains unsigned/unnotarized.
+
+## Historical release disposition checkpoint
+
+- Mapped all nine published prereleases to exact source tag commits and assets. All nine are conservatively classified `WITHDRAWAL_REQUIRED`; no historical binary is classified `CLEARED_FOR_PUBLIC_DOWNLOAD` because complete artifact-level redistribution evidence is absent.
+- Added `docs/compliance/HISTORICAL_RELEASE_DISPOSITION.md` with the exact non-destructive withdrawal list and preserved-tag plan. No release, asset, tag or commit was modified.
+- Added `docs/compliance/PUBLIC_REPOSITORY_CONTROLS.md` and `.github/dependabot.yml`. Branch protection, required checks, secret scanning, push protection and dependency-alert settings remain NOT VERIFIED through the available connector and require direct Founder confirmation.

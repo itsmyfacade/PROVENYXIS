@@ -5,7 +5,8 @@ must remain private until the Founder separately authorizes visibility.
 
 ## Current source disposition
 
-**BLOCKED pending historical-release and repository-control decisions.**
+**BLOCKED pending historical-release withdrawal approval and repository-control
+decisions.**
 
 Current `main` at `93794297289bd2b706d5329cc667c31a17d2b026` contains the
 effective AGPL-3.0-only license, attribution records, publication checklist,
@@ -13,13 +14,14 @@ Corresponding Source record and no tracked credentials, private databases,
 model caches, personal documents or protected AEGIS checkout. The current
 source tree is technically prepared for public review.
 
-The binary public-source gate is not yet clear because the reachable history
+The source-publication gate is not yet clear because the reachable history
 contains 24 release tags created before `LICENSE` was added. Every tag
 `v0.1.0-preview.1` through `v0.1.0-preview.24` lacks a tracked `LICENSE` file.
 Those historical source revisions therefore do not themselves carry the
 current explicit license grant. They must remain historical records, but the
 public release policy must identify `main` and future licensed tags as the
-supported source line.
+supported source line. The exact asset disposition is recorded in
+`HISTORICAL_RELEASE_DISPOSITION.md`.
 
 ## Historical refs and releases
 
