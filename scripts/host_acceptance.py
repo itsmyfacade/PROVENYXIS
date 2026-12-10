@@ -13,6 +13,9 @@ from pathlib import Path
 
 import httpx
 
+from atlas.ingest import ingest_bytes
+from atlas.store import AtlasStore
+
 ROOT = Path(__file__).resolve().parents[1]
 AEGIS_ROOT = Path(os.getenv("AEGIS_ROOT", r"D:\Desktop\Artificial Intelligence\Projects\RAG AI Evidence-Grounded Intelligence System\AEGIS"))
 
@@ -28,6 +31,28 @@ def snapshot_database(source: Path, target: Path) -> None:
     finally:
         target_db.close()
         source_db.close()
+
+
+def seed_legal_acceptance_fixture(database: Path) -> str:
+    """Ensure the disposable host snapshot has two versions for browser Legal acceptance."""
+    store = AtlasStore(database)
+    legal_documents = [document for document in store.list_documents() if document["department"] == "legal"]
+    if not legal_documents:
+        raise RuntimeError("host acceptance fixture requires an existing legal document")
+    document_id = legal_documents[0]["document_id"]
+    ingest_bytes(
+        store,
+        "legal_contract.md",
+        b"# Vendor Agreement\nRenewal date: 2031-06-30. Notice period: 90 days. Audit clause added.\n",
+        "legal",
+        "northstar",
+        "host-acceptance",
+        "public",
+        document_id,
+    )
+    if len(store.list_versions(document_id)) < 2:
+        raise RuntimeError("host acceptance Legal fixture did not persist two versions")
+    return document_id
 
 
 def run_stage(name: str, args: list[str], env: dict[str, str], cwd: Path, output_dir: Path, timeout: int) -> dict:
@@ -80,6 +105,7 @@ def main() -> int:
     run_dir = Path(tempfile.mkdtemp(prefix="atlas-host-acceptance-"))
     database = run_dir / "atlas.sqlite3"
     snapshot_database(ROOT / "data" / "runtime" / "atlas.sqlite3", database)
+    seed_legal_acceptance_fixture(database)
     python = Path(sys.executable)
     aegis_python = AEGIS_ROOT / ".venv" / "Scripts" / "python.exe"
     if not aegis_python.exists():

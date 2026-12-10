@@ -170,3 +170,11 @@ Canonical ledger for Final Implementation Phase maintenance work. Statuses are e
 - Current status remains `PUB-04 PARTIAL` and `LIC-01 PARTIAL`: public visibility, governing license, corresponding-source publication, third-party redistribution clearance, and platform signing remain unresolved.
 - The post-change disposable host acceptance was attempted and stopped at the pre-existing Legal browser assertion: `at least two document versions are required` from `/v1/legal/analyze`. The snapshot fixture used by `scripts/host_acceptance.py` does not provide two versions for the selected agreement; the assertion was preserved and no browser pass is claimed for this run.
 - Hosted verification for source commit `30c3ee2d74630307ccabb92a946fe7c5bbc4a061` passed: `atlas-ci` run `48466173791` (Python job `148878651635`, browser job `148878651340`) executed Python, Ruff, compilation, Playwright installation, browser, theme, security and accessibility checks; macOS diagnostic run `48466173568` also succeeded.
+
+## Ownership gate and Legal fixture repair checkpoint
+
+- Reproduced the failed host acceptance against the disposable snapshot. Root cause: `scripts/host_acceptance.py` copied `data/runtime/atlas.sqlite3`, whose first Legal document had one persisted version; the harness did not create the second version required by the browser Legal assertion.
+- Added `seed_legal_acceptance_fixture()` to augment only the disposable database with a real second extracted version for the selected Legal document. The assertion remains unchanged and still requires two versions.
+- Added regression coverage in `tests/test_host_orchestration.py`: two versions persist and the added clause is present in the extracted evidence.
+- Complete host acceptance passed: regression, release tests, model acceptance, browser, connected AEGIS answerable and insufficient-evidence scenarios. Artifact: `data/runtime/acceptance/connected-integration.json`; host run directory: `C:\\Users\\Badte\\AppData\\Local\\Temp\\atlas-host-acceptance-al_nax0s`.
+- Added `docs/compliance/PUBLICATION_CHECKLIST.md` consolidating ownership, AGPL, Corresponding Source, third-party, security, signing, updater and final acceptance gates.
