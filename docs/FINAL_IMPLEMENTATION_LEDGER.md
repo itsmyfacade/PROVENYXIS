@@ -208,3 +208,24 @@ Canonical ledger for Final Implementation Phase maintenance work. Statuses are e
 - Mapped all nine published prereleases to exact source tag commits and assets. All nine are conservatively classified `WITHDRAWAL_REQUIRED`; no historical binary is classified `CLEARED_FOR_PUBLIC_DOWNLOAD` because complete artifact-level redistribution evidence is absent.
 - Added `docs/compliance/HISTORICAL_RELEASE_DISPOSITION.md` with the exact non-destructive withdrawal list and preserved-tag plan. No release, asset, tag or commit was modified.
 - Added `docs/compliance/PUBLIC_REPOSITORY_CONTROLS.md` and `.github/dependabot.yml`. Branch protection, required checks, secret scanning, push protection and dependency-alert settings remain NOT VERIFIED through the available connector and require direct Founder confirmation.
+
+## Historical artifact withdrawal execution checkpoint
+
+- Founder authorization was executed non-destructively on 2026-12-10 for
+  `v0.1.0-preview.4`, `.11`, `.12`, `.15`, `.16`, `.17`, `.21`, `.22` and
+  `.24`.
+- A private archive outside the repository captured all 52 existing release
+  assets, the nine release metadata records, checksums, manifests, SBOMs and
+  notices. Archive verification matched every GitHub-reported asset size and
+  SHA-256 digest; all ZIP assets passed structural validation. No archive file
+  is committed, uploaded as a workflow artifact or placed in public storage.
+- All nine affected GitHub releases were converted to draft state with their
+  52 assets retained. Anonymous checks against every retained asset returned
+  HTTP 404. No release asset was deleted.
+- Remote tag verification preserved every affected tag and its original commit
+  identity. No Git tag, commit, branch history or repository visibility was
+  changed.
+- The current source-level publication gate remains separate from historical
+  binary withdrawal: the repository is still private, and direct Founder
+  verification of repository security settings and eventual visibility remains
+  required.

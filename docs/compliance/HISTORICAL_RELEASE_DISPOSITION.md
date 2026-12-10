@@ -40,18 +40,27 @@ are retained Git history without a currently listed GitHub release asset. They
 still predate the effective `LICENSE` and must be treated as historical source
 revisions, not supported licensed release lines.
 
-## Exact non-destructive withdrawal plan
+## Executed non-destructive withdrawal
 
-After Founder approval of this list:
+The Founder-approved withdrawal was executed on 2026-12-10 without deleting
+any release asset, release tag or Git commit.
 
-1. Remove downloadable assets from the nine listed prereleases without
-   deleting releases or tags.
-2. Preserve release titles, timestamps, source tag references and provenance
-   records where GitHub permits.
-3. Add a clear release note stating `WITHDRAWN FROM PUBLIC DOWNLOAD —
-   HISTORICAL DEVELOPMENT ARTIFACT` and linking to the current source policy.
-4. Keep the current source tree and future designated releases on the effective
-   AGPL-3.0-only line with Corresponding Source access.
-5. Do not advertise historical release download URLs from README or website.
+1. All 52 assets from the nine listed prereleases were copied to a private
+   archive outside the repository. Each archive record includes the release
+   metadata, original asset name, expected size, GitHub SHA-256 digest and
+   locally calculated SHA-256 digest. All 52 size and digest comparisons
+   matched, and every ZIP asset passed structural validation.
+2. Each of the nine GitHub releases was converted to draft state. The 52
+   assets remain retained on GitHub but are not anonymously downloadable.
+3. Anonymous HTTP checks against every retained draft asset returned HTTP 404.
+4. Remote Git tag refs remain present and resolve to the original source
+   commits listed above. No tag, commit or repository-visibility change was
+   made.
+5. The private archive contains `archive-verification.json` and one
+   `release-metadata.json` per affected release. The archive location is kept
+   out of this repository and is reported only through the private execution
+   handoff.
 
-No asset-removal operation was performed in this execution.
+The affected release pages now use GitHub's draft/untagged presentation rather
+than public release pages. Historical provenance is retained, but the assets
+are not designated or presented as supported public downloads.
