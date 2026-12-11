@@ -17,6 +17,8 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
+    environment:
+      name: provenyxis-public-release
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -117,12 +119,19 @@ jobs:
           $portable = "PROVENYXIS-$version-windows-x64-portable.zip"
           Compress-Archive -Path dist/PROVENYXIS.exe -DestinationPath $portable
           Get-FileHash $portable -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $portable" } | Out-File "$portable.sha256" -Encoding ascii
+          $portableHash = (Get-FileHash $portable -Algorithm SHA256).Hash.ToLower()
+          $portableSize = (Get-Item $portable).Length
+          python scripts/generate_python_sbom.py --output release/provenyxis-python-sbom.json --version $version --source-commit $env:GITHUB_SHA --artifact-scope "windows-x64 portable release artifact" --artifact-sha256 $portableHash --artifact-size $portableSize
+          python scripts/generate_third_party_notices.py --output release/THIRD_PARTY_NOTICES.json --version $version --source-commit $env:GITHUB_SHA --artifact-scope "windows-x64 portable release artifact" --artifact-sha256 $portableHash --artifact-size $portableSize
+          python scripts/generate_distribution_inventory.py --artifact $portable --output "release/PROVENYXIS-$version-windows-x64-inventory.json" --version $version --platform windows --architecture x64 --source-commit $env:GITHUB_SHA --sbom release/provenyxis-python-sbom.json --notices release/THIRD_PARTY_NOTICES.json
           $installer = Get-ChildItem "dist\installer\PROVENYXIS-*-windows-x64-setup.exe" | Select-Object -First 1
           Copy-Item $installer.FullName ".\$($installer.Name)"
           Get-FileHash $installer.FullName -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $($installer.Name)" } | Out-File ".\$($installer.Name).sha256" -Encoding ascii
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_release == true
         with:
           name: provenyxis-windows-x64
+          retention-days: 1
           path: |
             PROVENYXIS-*-windows-x64-portable.zip
             PROVENYXIS-*-windows-x64-portable.zip.sha256
@@ -130,6 +139,7 @@ jobs:
             PROVENYXIS-*-windows-x64-setup.exe.sha256
             release/provenyxis-python-sbom.json
             release/THIRD_PARTY_NOTICES.json
+            release/PROVENYXIS-*-windows-x64-inventory.json
             ${{ runner.temp }}/provenyxis-archive-inventory.txt
 
   macos:
@@ -139,6 +149,8 @@ jobs:
           - runner: macos-15
             arch: arm64
     runs-on: ${{ matrix.runner }}
+    environment:
+      name: provenyxis-public-release
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -277,8 +289,10 @@ jobs:
           for i in $(seq 1 30); do curl --fail --silent http://127.0.0.1:18104/health && exit 0; sleep 0.5; done
           exit 1
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_release == true
         with:
           name: provenyxis-macos-${{ matrix.arch }}
+          retention-days: 1
           path: |
             PROVENYXIS-*-macos-${{ matrix.arch }}.zip
             PROVENYXIS-*-macos-${{ matrix.arch }}.zip.sha256
@@ -288,12 +302,13 @@ jobs:
       always() &&
       github.event_name == 'workflow_dispatch' &&
       inputs.publish_release == true &&
-      vars.PROVENYXIS_PUBLIC_BINARY_RELEASES == 'approved' &&
       startsWith(github.ref, 'refs/tags/v') &&
       needs.windows.result == 'success' &&
       needs.macos.result == 'success'
     needs: [windows, macos]
     runs-on: ubuntu-latest
+    environment:
+      name: provenyxis-public-release
     permissions:
       contents: write
     steps:
@@ -312,23 +327,30 @@ jobs:
           path: artifacts
           pattern: provenyxis-macos-*
           merge-multiple: true
-      - name: Generate unsigned preview update manifest
+      - name: Verify release evidence and authorization
         shell: bash
+        env:
+          PROVENYXIS_RELEASE_PUBLIC_KEY: ${{ secrets.PROVENYXIS_RELEASE_PUBLIC_KEY }}
         run: |
+          set -euo pipefail
           version="${GITHUB_REF_NAME#v}"
-          channel="preview"
           portable_artifact="$(find artifacts -type f -name "PROVENYXIS-${version}-windows-x64-portable.zip" -print -quit)"
-          if [[ -z "$portable_artifact" ]]; then
-            echo "Windows portable artifact was not found after artifact download" >&2
-            find artifacts -maxdepth 3 -type f -print >&2
-            exit 1
-          fi
-          python scripts/generate_update_manifest.py \
+          test -n "$portable_artifact"
+          test -n "$PROVENYXIS_RELEASE_PUBLIC_KEY"
+          printf '%s' "$PROVENYXIS_RELEASE_PUBLIC_KEY" > "$RUNNER_TEMP/provenyxis-release-public.key"
+          python scripts/release_gate.py \
             --artifact "$portable_artifact" \
-            --download-url "https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/PROVENYXIS-${version}-windows-x64-portable.zip" \
-            --output "artifacts/PROVENYXIS-${version}-windows-x64-update-manifest.json" \
-            --version "$version" --channel "$channel" --platform windows --architecture x64 \
-            --source-commit "$GITHUB_SHA"
+            --inventory "artifacts/PROVENYXIS-${version}-windows-x64-inventory.json" \
+            --sbom "artifacts/provenyxis-python-sbom.json" \
+            --notices "artifacts/THIRD_PARTY_NOTICES.json" \
+            --manifest "artifacts/PROVENYXIS-${version}-windows-x64-update-manifest.json" \
+            --trusted-public-key "$RUNNER_TEMP/provenyxis-release-public.key" \
+            --windows-evidence "artifacts/windows-signature-evidence.json" \
+            --macos-evidence "artifacts/macos-notarization-evidence.json" \
+            --licensing-evidence "artifacts/licensing-clearance.json" \
+            --founder-evidence "artifacts/founder-authorization.json" \
+            --version "$version" --platform windows --architecture x64 --source-commit "$GITHUB_SHA"
+          echo "Release gate verified the exact artifact, source commit, signatures, licensing evidence and protected authorization."
       - uses: softprops/action-gh-release@v2
         with:
           prerelease: true

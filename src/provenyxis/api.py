@@ -110,15 +110,18 @@ def update_check():
     channel = configured_channel or ("preview" if "-preview." in identity["version"] else "stable")
     current = identity["version"]
     try:
-        manifest = fetch_manifest(feed_url)
         trusted_key_id = os.getenv("PROVENYXIS_UPDATE_TRUSTED_KEY_ID", "").strip()
         trusted_key = os.getenv("PROVENYXIS_UPDATE_TRUSTED_PUBLIC_KEY", "").strip()
-        signature_verified = False
-        if trusted_key_id and trusted_key:
-            try:
-                signature_verified = manifest.verify_signature({trusted_key_id: base64.b64decode(trusted_key)})
-            except (ValueError, TypeError):
-                signature_verified = False
+        if not trusted_key_id or not trusted_key:
+            raise UpdateError("production update trust is not configured")
+        try:
+            trusted_public_key = base64.b64decode(trusted_key, validate=True)
+        except (ValueError, TypeError) as exc:
+            raise UpdateError("production update trust key is invalid") from exc
+        manifest = fetch_manifest(feed_url, require_signature=True)
+        signature_verified = manifest.verify_signature({trusted_key_id: trusted_public_key})
+        if not signature_verified:
+            raise UpdateError("production update manifest signature is not trusted")
         available = manifest.is_newer_than(current, channel)
         return {"enabled": True, "status": "available" if available else "current", "available": available, "channel": channel, "current_version": current, "version": manifest.version, "artifact_name": manifest.artifact_name, "artifact_size": manifest.artifact_size, "artifact_sha256": manifest.artifact_sha256, "source_commit": manifest.source_commit, "signed": bool(manifest.signature), "signature_verified": signature_verified, "release_notes": manifest.release_notes, "automatic_install": False}
     except (UpdateError, OSError, TimeoutError) as exc:

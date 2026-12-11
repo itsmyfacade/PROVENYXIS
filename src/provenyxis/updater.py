@@ -191,7 +191,7 @@ class UpdateManifest:
         return self.platform == platform_name and self.architecture == architecture
 
 
-def load_manifest_bytes(data: bytes) -> UpdateManifest:
+def load_manifest_bytes(data: bytes, *, require_signature: bool = True) -> UpdateManifest:
     if len(data) > MAX_MANIFEST_BYTES:
         raise UpdateError("manifest exceeds the safe size limit")
     try:
@@ -200,16 +200,19 @@ def load_manifest_bytes(data: bytes) -> UpdateManifest:
         raise UpdateError("manifest is not valid UTF-8 JSON") from exc
     if not isinstance(payload, dict):
         raise UpdateError("manifest root must be an object")
-    return UpdateManifest.from_dict(payload)
+    manifest = UpdateManifest.from_dict(payload)
+    if require_signature and manifest.signature is None:
+        raise UpdateError("signed update metadata is required")
+    return manifest
 
 
-def fetch_manifest(url: str, timeout: float = 10.0) -> UpdateManifest:
+def fetch_manifest(url: str, timeout: float = 10.0, *, require_signature: bool = True) -> UpdateManifest:
     parsed = urlparse(url)
     if parsed.scheme != "https":
         raise UpdateError("network update feeds must use HTTPS")
     request = Request(url, headers={"Accept": "application/json", "User-Agent": "PROVENYXIS-Updater/1"})
     with _open_https(request, timeout) as response:
-        return load_manifest_bytes(response.read(MAX_MANIFEST_BYTES + 1))
+        return load_manifest_bytes(response.read(MAX_MANIFEST_BYTES + 1), require_signature=require_signature)
 
 
 def stage_artifact(
@@ -219,10 +222,14 @@ def stage_artifact(
     cancel_event: Event | None = None,
     current_version: str | None = None,
     channel: str | None = None,
+    trusted_keys: dict[str, bytes | str] | None = None,
+    require_signature: bool = True,
 ) -> Path:
     """Download and atomically stage an artifact after size/hash verification."""
     destination = destination.expanduser().resolve()
     destination.mkdir(parents=True, exist_ok=True)
+    if require_signature and (not trusted_keys or not manifest.verify_signature(trusted_keys)):
+        raise UpdateError("trusted update signature verification failed")
     target = destination / manifest.artifact_name
     if target.parent != destination:
         raise UpdateError("artifact name escapes staging directory")

@@ -19,6 +19,8 @@ def main() -> None:
     parser.add_argument("--version", default=None)
     parser.add_argument("--source-commit", default=os.getenv("GITHUB_SHA", "unknown"))
     parser.add_argument("--artifact-scope", default="current isolated Python environment")
+    parser.add_argument("--artifact-sha256", default=None)
+    parser.add_argument("--artifact-size", type=int, default=None)
     args = parser.parse_args()
     with (ROOT / "pyproject.toml").open("rb") as handle:
         project_version = tomllib.load(handle)["project"]["version"]
@@ -44,11 +46,17 @@ def main() -> None:
         "specVersion": "1.5",
         "serialNumber": f"urn:uuid:{uuid4()}",
         "version": 1,
+        "product": "PROVENYXIS",
+        "source_commit": args.source_commit,
+        "artifact_sha256": args.artifact_sha256,
+        "artifact_size": args.artifact_size,
         "metadata": {"component": {"type": "application", "name": "PROVENYXIS", "version": version}},
         "components": packages,
         "properties": [
             {"name": "scope", "value": args.artifact_scope},
             {"name": "source_commit", "value": args.source_commit},
+            *([{"name": "artifact_sha256", "value": args.artifact_sha256}] if args.artifact_sha256 else []),
+            *([{"name": "artifact_size", "value": str(args.artifact_size)}] if args.artifact_size is not None else []),
             {"name": "warning", "value": "Review native binaries, model assets and licenses separately."},
         ],
     }

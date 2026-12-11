@@ -52,12 +52,12 @@ def test_preview_and_stable_channel_selection(tmp_path):
 
 def test_stage_verifies_size_hash_and_cleans_partial_files(tmp_path):
     item = manifest(tmp_path, b"verified bytes")
-    staged = stage_artifact(item, tmp_path / "stage")
+    staged = stage_artifact(item, tmp_path / "stage", require_signature=False)
     assert staged.read_bytes() == b"verified bytes"
     bad = json.loads(json.dumps(item.__dict__))
     bad["artifact_sha256"] = "0" * 64
     with pytest.raises(UpdateError):
-        stage_artifact(UpdateManifest.from_dict(bad), tmp_path / "bad-stage")
+        stage_artifact(UpdateManifest.from_dict(bad), tmp_path / "bad-stage", require_signature=False)
     assert list((tmp_path / "bad-stage").glob("*.part")) == []
 
 
@@ -84,6 +84,29 @@ def test_ed25519_manifest_signature_is_verified_without_private_key_storage(tmp_
     assert not signed.verify_signature({"other": public})
 
 
+def test_strict_manifest_and_staging_require_a_trusted_signature(tmp_path):
+    import base64
+
+    private = Ed25519PrivateKey.generate()
+    unsigned = manifest(tmp_path)
+    payload = json.loads(json.dumps(unsigned.__dict__))
+    payload["signature"] = {
+        "algorithm": "ed25519",
+        "key_id": "fixture",
+        "value": base64.b64encode(private.sign(unsigned.payload_bytes())).decode("ascii"),
+    }
+    signed = UpdateManifest.from_dict(payload)
+    with pytest.raises(UpdateError, match="signature"):
+        stage_artifact(unsigned, tmp_path / "unsigned", require_signature=True, trusted_keys={"fixture": private.public_key().public_bytes_raw()})
+    staged = stage_artifact(
+        signed,
+        tmp_path / "signed",
+        require_signature=True,
+        trusted_keys={"fixture": private.public_key().public_bytes_raw()},
+    )
+    assert staged.read_bytes() == b"installer"
+
+
 def test_expiry_target_and_downgrade_guards(tmp_path):
     item = manifest(tmp_path)
     assert item.matches_target("windows", "x64")
@@ -92,7 +115,7 @@ def test_expiry_target_and_downgrade_guards(tmp_path):
     expired["expires_at"] = (datetime.now(UTC) - timedelta(minutes=1)).isoformat()
     assert UpdateManifest.from_dict(expired).is_expired()
     with pytest.raises(UpdateError, match="not newer"):
-        stage_artifact(item, tmp_path / "downgrade", current_version="9.0.0", channel="preview")
+        stage_artifact(item, tmp_path / "downgrade", current_version="9.0.0", channel="preview", require_signature=False)
 
 
 def test_concurrent_stage_is_rejected_and_cancel_cleans_partial(tmp_path):
@@ -101,12 +124,12 @@ def test_concurrent_stage_is_rejected_and_cancel_cleans_partial(tmp_path):
     destination.mkdir()
     (destination / ".provenyxis-update.lock").write_text("active", encoding="utf-8")
     with pytest.raises(UpdateError, match="already being staged"):
-        stage_artifact(item, destination)
+        stage_artifact(item, destination, require_signature=False)
     (destination / ".provenyxis-update.lock").unlink()
     event = Event()
     event.set()
     with pytest.raises(UpdateError, match="cancelled"):
-        stage_artifact(item, tmp_path / "cancelled", cancel_event=event)
+        stage_artifact(item, tmp_path / "cancelled", cancel_event=event, require_signature=False)
 
 
 def test_controlled_signed_transition_preserves_workspace(tmp_path):
@@ -130,6 +153,6 @@ def test_controlled_signed_transition_preserves_workspace(tmp_path):
     workspace.mkdir()
     (workspace / "user-data.txt").write_text("preserve", encoding="utf-8")
     assert signed.verify_signature({"controlled-fixture": private.public_key().public_bytes_raw()})
-    staged = stage_artifact(signed, tmp_path / "staged", current_version="0.2.0-preview.1", channel="preview")
+    staged = stage_artifact(signed, tmp_path / "staged", current_version="0.2.0-preview.1", channel="preview", require_signature=True, trusted_keys={"controlled-fixture": private.public_key().public_bytes_raw()})
     assert staged.read_bytes() == artifact.read_bytes()
     assert (workspace / "user-data.txt").read_text(encoding="utf-8") == "preserve"

@@ -279,3 +279,13 @@ Canonical ledger for Final Implementation Phase maintenance work. Statuses are e
 - Windows Authenticode, macOS Developer ID/notarization, artifact-level legal
   clearance, production updater trust and native graphical acceptance remain
   separate unresolved gates.
+
+## Trusted desktop distribution readiness checkpoint
+
+- Synchronized local main to merged commit `33dc7de1a111b74e9466a4cebd63e6fcc9a0b269` and created the dedicated `desktop-distribution-readiness` implementation branch.
+- Added strict updater verification: production callers can require an Ed25519 manifest signature and trusted-key map before artifact staging. Existing atomic staging, expiry, channel, downgrade, size and SHA-256 checks remain enforced.
+- Added `scripts/generate_distribution_inventory.py` for concrete artifact file hashes and native-file classification, plus `scripts/release_gate.py`, which fails closed unless artifact, inventory, SBOM, notices, signed manifest, platform signatures and Founder authorization are present.
+- Added Windows Authenticode and macOS nested-code signing/notarization command infrastructure. No production certificate, Developer ID identity or private key is stored in the repository.
+- Fresh PyInstaller build and exact `dist/PROVENYXIS.exe` smoke test passed. Embedded metadata reports PROVENYXIS Evidence Retrieval, version `0.1.0-preview.17` and the Founder attribution.
+- Generated a CycloneDX 1.5 Python environment SBOM with 108 package entries, a 108-entry notice inventory and a concrete Windows executable inventory. These are engineering inventories, not legal clearance.
+- Current release gate status is `BLOCKED_EXTERNAL`: Windows Authenticode, macOS notarization, signed production update metadata, artifact-level licensing clearance and Founder release authorization remain required before public binary distribution.

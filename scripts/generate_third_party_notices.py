@@ -18,6 +18,8 @@ def main() -> None:
     parser.add_argument("--version", default=None)
     parser.add_argument("--source-commit", default=os.getenv("GITHUB_SHA", "unknown"))
     parser.add_argument("--artifact-scope", default="current isolated Python environment")
+    parser.add_argument("--artifact-sha256", default=None)
+    parser.add_argument("--artifact-size", type=int, default=None)
     args = parser.parse_args()
     with (ROOT / "pyproject.toml").open("rb") as handle:
         project_version = tomllib.load(handle)["project"]["version"]
@@ -42,6 +44,8 @@ def main() -> None:
                 "product": "PROVENYXIS",
                 "version": version,
                 "source_commit": args.source_commit,
+                "artifact_sha256": args.artifact_sha256,
+                "artifact_size": args.artifact_size,
                 "scope": args.artifact_scope,
                 "warning": "This manifest is not a substitute for legal review of bundled native binaries, OCR assets or model weights.",
                 "packages": entries,
