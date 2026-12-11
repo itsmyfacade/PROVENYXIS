@@ -13,6 +13,7 @@ from provenyxis.updater import (
     UpdateError,
     UpdateManifest,
     UpdatePreferences,
+    UpdateTrustState,
     automatic_install_allowed,
     load_preferences,
     save_preferences,
@@ -52,13 +53,19 @@ def test_preview_and_stable_channel_selection(tmp_path):
 
 def test_stage_verifies_size_hash_and_cleans_partial_files(tmp_path):
     item = manifest(tmp_path, b"verified bytes")
-    staged = stage_artifact(item, tmp_path / "stage", require_signature=False)
+    staged = stage_artifact(item, tmp_path / "stage", require_signature=False, allow_insecure_test_mode=True)
     assert staged.read_bytes() == b"verified bytes"
     bad = json.loads(json.dumps(item.__dict__))
     bad["artifact_sha256"] = "0" * 64
     with pytest.raises(UpdateError):
-        stage_artifact(UpdateManifest.from_dict(bad), tmp_path / "bad-stage", require_signature=False)
+        stage_artifact(UpdateManifest.from_dict(bad), tmp_path / "bad-stage", require_signature=False, allow_insecure_test_mode=True)
     assert list((tmp_path / "bad-stage").glob("*.part")) == []
+
+
+def test_insecure_update_paths_require_explicit_test_mode(tmp_path):
+    item = manifest(tmp_path)
+    with pytest.raises(UpdateError, match="explicit test mode"):
+        stage_artifact(item, tmp_path / "unsafe", require_signature=False)
 
 
 def test_preferences_are_atomic_and_validated(tmp_path):
@@ -115,7 +122,7 @@ def test_expiry_target_and_downgrade_guards(tmp_path):
     expired["expires_at"] = (datetime.now(UTC) - timedelta(minutes=1)).isoformat()
     assert UpdateManifest.from_dict(expired).is_expired()
     with pytest.raises(UpdateError, match="not newer"):
-        stage_artifact(item, tmp_path / "downgrade", current_version="9.0.0", channel="preview", require_signature=False)
+        stage_artifact(item, tmp_path / "downgrade", current_version="9.0.0", channel="preview", require_signature=False, allow_insecure_test_mode=True)
 
 
 def test_concurrent_stage_is_rejected_and_cancel_cleans_partial(tmp_path):
@@ -124,12 +131,66 @@ def test_concurrent_stage_is_rejected_and_cancel_cleans_partial(tmp_path):
     destination.mkdir()
     (destination / ".provenyxis-update.lock").write_text("active", encoding="utf-8")
     with pytest.raises(UpdateError, match="already being staged"):
-        stage_artifact(item, destination, require_signature=False)
+        stage_artifact(item, destination, require_signature=False, allow_insecure_test_mode=True)
     (destination / ".provenyxis-update.lock").unlink()
     event = Event()
     event.set()
     with pytest.raises(UpdateError, match="cancelled"):
-        stage_artifact(item, tmp_path / "cancelled", cancel_event=event, require_signature=False)
+        stage_artifact(item, tmp_path / "cancelled", cancel_event=event, require_signature=False, allow_insecure_test_mode=True)
+
+
+def test_production_staging_requires_persistent_trust_state_and_rejects_replay(tmp_path):
+    import base64
+
+    private = Ed25519PrivateKey.generate()
+    item = manifest(tmp_path, b"trusted release")
+    payload = json.loads(json.dumps(item.__dict__))
+    payload["signature"] = {"algorithm": "ed25519", "key_id": "fixture", "value": base64.b64encode(private.sign(item.payload_bytes())).decode("ascii")}
+    signed = UpdateManifest.from_dict(payload)
+    keys = {"fixture": private.public_key().public_bytes_raw()}
+    with pytest.raises(UpdateError, match="persistent update trust state"):
+        stage_artifact(signed, tmp_path / "without-state", current_version="0.1.0", channel="preview", trusted_keys=keys)
+    state_path = tmp_path / "state" / "trust.json"
+    staged = stage_artifact(signed, tmp_path / "with-state", current_version="0.1.0", channel="preview", trusted_keys=keys, trust_state_path=state_path)
+    assert staged.exists()
+    assert UpdateTrustState(last_version=signed.version, last_published_at=signed.published_at, last_source_commit=signed.source_commit).last_version == signed.version
+    with pytest.raises(UpdateError, match="replay"):
+        stage_artifact(signed, tmp_path / "replay", current_version="0.1.0", channel="preview", trusted_keys=keys, trust_state_path=state_path)
+
+
+def test_malformed_persistent_trust_state_is_rejected(tmp_path):
+    from provenyxis.updater import load_trust_state
+
+    state_path = tmp_path / "trust.json"
+    state_path.write_text("[]", encoding="utf-8")
+    with pytest.raises(UpdateError, match="trust state"):
+        load_trust_state(state_path)
+
+
+def test_failed_download_does_not_advance_state_and_retry_remains_possible(tmp_path):
+    import base64
+
+    private = Ed25519PrivateKey.generate()
+    missing = tmp_path / "not-yet-created.exe"
+    item = UpdateManifest.from_dict({**manifest(tmp_path).__dict__, "artifact_url": missing.as_uri(), "artifact_name": missing.name})
+    payload = json.loads(json.dumps(item.__dict__))
+    payload["signature"] = {"algorithm": "ed25519", "key_id": "fixture", "value": base64.b64encode(private.sign(item.payload_bytes())).decode("ascii")}
+    signed = UpdateManifest.from_dict(payload)
+    keys = {"fixture": private.public_key().public_bytes_raw()}
+    state_path = tmp_path / "trust.json"
+    with pytest.raises((OSError, UpdateError)):
+        stage_artifact(signed, tmp_path / "failed", current_version="0.1.0", channel="preview", trusted_keys=keys, trust_state_path=state_path)
+    assert not state_path.exists()
+    missing.write_bytes(b"installer")
+    assert stage_artifact(signed, tmp_path / "retry", current_version="0.1.0", channel="preview", trusted_keys=keys, trust_state_path=state_path).exists()
+
+
+def test_trust_state_lock_rejects_concurrent_advancement(tmp_path):
+    item = manifest(tmp_path)
+    state_path = tmp_path / "trust.json"
+    state_path.with_suffix(".json.lock").write_text("active", encoding="ascii")
+    with pytest.raises(UpdateError, match="advancing trust state"):
+        stage_artifact(item, tmp_path / "locked-state", require_signature=False, allow_insecure_test_mode=True, trust_state_path=state_path)
 
 
 def test_controlled_signed_transition_preserves_workspace(tmp_path):
@@ -153,6 +214,6 @@ def test_controlled_signed_transition_preserves_workspace(tmp_path):
     workspace.mkdir()
     (workspace / "user-data.txt").write_text("preserve", encoding="utf-8")
     assert signed.verify_signature({"controlled-fixture": private.public_key().public_bytes_raw()})
-    staged = stage_artifact(signed, tmp_path / "staged", current_version="0.2.0-preview.1", channel="preview", require_signature=True, trusted_keys={"controlled-fixture": private.public_key().public_bytes_raw()})
+    staged = stage_artifact(signed, tmp_path / "staged", current_version="0.2.0-preview.1", channel="preview", require_signature=True, trusted_keys={"controlled-fixture": private.public_key().public_bytes_raw()}, trust_state_path=tmp_path / "state" / "trust.json")
     assert staged.read_bytes() == artifact.read_bytes()
     assert (workspace / "user-data.txt").read_text(encoding="utf-8") == "preserve"

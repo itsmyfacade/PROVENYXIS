@@ -191,7 +191,34 @@ class UpdateManifest:
         return self.platform == platform_name and self.architecture == architecture
 
 
-def load_manifest_bytes(data: bytes, *, require_signature: bool = True) -> UpdateManifest:
+@dataclass
+class UpdateTrustState:
+    """Local monotonic checkpoint for already accepted signed releases.
+
+    The checkpoint is not an authority source. The manifest signature remains
+    the authority, while this state prevents a valid older signed manifest
+    from being replayed after it has already been accepted.
+    """
+
+    last_version: str | None = None
+    last_published_at: str | None = None
+    last_source_commit: str | None = None
+
+    def validate_candidate(self, manifest: UpdateManifest) -> None:
+        if self.last_published_at and datetime.fromisoformat(manifest.published_at) <= datetime.fromisoformat(self.last_published_at):
+            raise UpdateError("update manifest is a replay or is not newer than the accepted release")
+        if self.last_version and _version(manifest.version) <= _version(self.last_version):
+            raise UpdateError("update is not newer than the accepted release")
+
+    def accept(self, manifest: UpdateManifest) -> None:
+        self.last_version = manifest.version
+        self.last_published_at = manifest.published_at
+        self.last_source_commit = manifest.source_commit
+
+
+def load_manifest_bytes(data: bytes, *, require_signature: bool = True, allow_insecure_test_mode: bool = False) -> UpdateManifest:
+    if not require_signature and not allow_insecure_test_mode:
+        raise UpdateError("unsigned manifest parsing is restricted to explicit test mode")
     if len(data) > MAX_MANIFEST_BYTES:
         raise UpdateError("manifest exceeds the safe size limit")
     try:
@@ -206,13 +233,15 @@ def load_manifest_bytes(data: bytes, *, require_signature: bool = True) -> Updat
     return manifest
 
 
-def fetch_manifest(url: str, timeout: float = 10.0, *, require_signature: bool = True) -> UpdateManifest:
+def fetch_manifest(url: str, timeout: float = 10.0, *, require_signature: bool = True, allow_insecure_test_mode: bool = False) -> UpdateManifest:
+    if not require_signature and not allow_insecure_test_mode:
+        raise UpdateError("unsigned manifest fetching is restricted to explicit test mode")
     parsed = urlparse(url)
     if parsed.scheme != "https":
         raise UpdateError("network update feeds must use HTTPS")
     request = Request(url, headers={"Accept": "application/json", "User-Agent": "PROVENYXIS-Updater/1"})
     with _open_https(request, timeout) as response:
-        return load_manifest_bytes(response.read(MAX_MANIFEST_BYTES + 1), require_signature=require_signature)
+        return load_manifest_bytes(response.read(MAX_MANIFEST_BYTES + 1), require_signature=require_signature, allow_insecure_test_mode=allow_insecure_test_mode)
 
 
 def stage_artifact(
@@ -224,12 +253,30 @@ def stage_artifact(
     channel: str | None = None,
     trusted_keys: dict[str, bytes | str] | None = None,
     require_signature: bool = True,
+    trust_state_path: Path | None = None,
+    allow_insecure_test_mode: bool = False,
 ) -> Path:
     """Download and atomically stage an artifact after size/hash verification."""
+    if not require_signature and not allow_insecure_test_mode:
+        raise UpdateError("unsigned artifact staging is restricted to explicit test mode")
     destination = destination.expanduser().resolve()
     destination.mkdir(parents=True, exist_ok=True)
     if require_signature and (not trusted_keys or not manifest.verify_signature(trusted_keys)):
         raise UpdateError("trusted update signature verification failed")
+    trust_state = load_trust_state(trust_state_path) if trust_state_path else None
+    if require_signature and current_version is not None and trust_state is None:
+        raise UpdateError("persistent update trust state is required for production staging")
+    if trust_state:
+        trust_state.validate_candidate(manifest)
+    trust_lock = None
+    if trust_state_path:
+        trust_state_path.parent.mkdir(parents=True, exist_ok=True)
+        trust_lock = trust_state_path.with_suffix(trust_state_path.suffix + ".lock")
+        try:
+            lock_fd = os.open(trust_lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            os.close(lock_fd)
+        except FileExistsError as exc:
+            raise UpdateError("another update is already advancing trust state") from exc
     target = destination / manifest.artifact_name
     if target.parent != destination:
         raise UpdateError("artifact name escapes staging directory")
@@ -270,6 +317,9 @@ def stage_artifact(
         if digest.hexdigest() != manifest.artifact_sha256:
             raise UpdateError("download SHA-256 does not match the manifest")
         os.replace(temp, target)
+        if trust_state and trust_state_path:
+            trust_state.accept(manifest)
+            save_trust_state(trust_state_path, trust_state)
         return target
     except Exception:
         try:
@@ -279,6 +329,8 @@ def stage_artifact(
         raise
     finally:
         lock.unlink(missing_ok=True)
+        if trust_lock:
+            trust_lock.unlink(missing_ok=True)
 
 
 def host_target() -> tuple[str, str]:
@@ -326,4 +378,32 @@ def save_preferences(path: Path, preferences: UpdatePreferences) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".tmp")
     temporary.write_text(json.dumps(asdict(preferences), indent=2) + "\n", encoding="utf-8")
+    os.replace(temporary, path)
+
+
+def load_trust_state(path: Path | None) -> UpdateTrustState:
+    if path is None or not path.exists():
+        return UpdateTrustState()
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            raise UpdateError("trust state must contain a JSON object")
+        state = UpdateTrustState(
+            last_version=data.get("last_version"),
+            last_published_at=data.get("last_published_at"),
+            last_source_commit=data.get("last_source_commit"),
+        )
+        if state.last_published_at:
+            state.last_published_at = _iso_timestamp(str(state.last_published_at))
+        if state.last_version:
+            _version(str(state.last_version))
+        return state
+    except (OSError, json.JSONDecodeError, TypeError, ValueError, UpdateError) as exc:
+        raise UpdateError(f"invalid update trust state: {exc}") from exc
+
+
+def save_trust_state(path: Path, state: UpdateTrustState) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text(json.dumps(asdict(state), indent=2) + "\n", encoding="utf-8")
     os.replace(temporary, path)
