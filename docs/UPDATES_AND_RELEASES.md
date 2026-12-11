@@ -81,7 +81,36 @@ Windows installer/uninstaller. Portable installations require the user to
 replace the extracted directory after reviewing the release checksum.
 
 The fail-closed `scripts/release_gate.py` command is the publication boundary.
-It requires canonical identity, an artifact inventory, SBOM and notices, a
-signed update manifest, independently verified platform signatures and explicit
-Founder authorization before returning success. `--report-only` is available
-for readiness reporting and never authorizes publication.
+It requires canonical identity, release identity, an exact artifact inventory,
+artifact-bound SBOM and notices, a cryptographically signed update manifest,
+independently verified platform signatures and explicit Founder authorization
+before returning success. The `--simulation` option is test-only and returns
+`SIMULATED_NOT_RELEASE_AUTHORIZED`; it can never authorize publication.
+
+`scripts/verify_release_assets.py` rejects missing, unexpected, stale or
+substituted release files before publication. The release workflow uses
+per-platform gate invocations and an explicit `gh release create` asset list,
+not a recursive artifact wildcard. Diagnostic tag runs use the diagnostic
+environment and do not upload desktop artifacts. Manual distribution runs
+require the protected release environment and its independently configured
+reviewers.
+
+Platform, licensing and Founder evidence must also carry a separately trusted
+Ed25519 evidence signature. The release gate uses separate platform,
+licensing and Founder public-key scopes, so a valid signature from one role
+cannot authorize another role. Presence of a JSON record, a Boolean field or
+a test fixture cannot authorize publication.
+
+Production staging also requires a local monotonic update trust checkpoint.
+After a signed release is accepted, its version and publication timestamp are
+persisted atomically. A replayed or older signed manifest is rejected. This
+checkpoint does not replace signature verification, source trust or platform
+signature verification.
+
+Trust-state advancement is serialized with an exclusive lock and occurs only
+after the artifact has been downloaded and hash-verified. Failed downloads do
+not advance the checkpoint, and interrupted or cancelled staging removes its
+temporary lock during normal cleanup. The checkpoint is local rollback
+protection, not tamper-proof storage: an attacker with unrestricted write
+access to the application data directory could replace or delete it, so
+platform security and signed manifests remain mandatory.

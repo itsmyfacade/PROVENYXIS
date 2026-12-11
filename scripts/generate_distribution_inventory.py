@@ -45,6 +45,7 @@ def main() -> int:
     parser.add_argument("--platform", choices=("windows", "macos"), required=True)
     parser.add_argument("--architecture", choices=("x64", "arm64"), required=True)
     parser.add_argument("--source-commit", default=os.getenv("GITHUB_SHA", "unknown"))
+    parser.add_argument("--release-id", default=None)
     parser.add_argument("--sbom", type=Path, action="append", default=[])
     parser.add_argument("--notices", type=Path, action="append", default=[])
     args = parser.parse_args()
@@ -69,6 +70,7 @@ def main() -> int:
         "platform": args.platform,
         "architecture": args.architecture,
         "source_commit": args.source_commit,
+        "release_id": args.release_id,
         "artifact_sha256": _digest(artifact) if artifact.is_file() else None,
         "artifact_size": artifact.stat().st_size if artifact.is_file() else None,
         "artifact": {

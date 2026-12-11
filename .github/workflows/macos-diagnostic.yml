@@ -75,15 +75,12 @@ jobs:
           trap 'kill "$PID" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do curl --fail --silent http://127.0.0.1:18102/health && exit 0; sleep 0.5; done
           exit 1
-      - name: Package diagnostic artifact
+      - name: Report diagnostic evidence without exporting binaries
         shell: bash
         run: |
           set -euo pipefail
-          ditto -c -k --sequesterRsrc --keepParent dist/PROVENYXIS.app PROVENYXIS-0.1.0-preview.17-macos-arm64.zip
-          shasum -a 256 PROVENYXIS-0.1.0-preview.17-macos-arm64.zip > PROVENYXIS-0.1.0-preview.17-macos-arm64.zip.sha256
-      - uses: actions/upload-artifact@v4
-        with:
-          name: provenyxis-macos-arm64-diagnostic
-          path: |
-            PROVENYXIS-0.1.0-preview.17-macos-arm64.zip
-            PROVENYXIS-0.1.0-preview.17-macos-arm64.zip.sha256
+          echo "product=PROVENYXIS"
+          echo "runner_arch=$(uname -m)"
+          echo "bundle=dist/PROVENYXIS.app"
+          plutil -p dist/PROVENYXIS.app/Contents/Info.plist | grep -E 'CFBundleIdentifier|CFBundleShortVersionString|CFBundleVersion|ProvenyxisReleaseVersion'
+          shasum -a 256 dist/PROVENYXIS.app/Contents/MacOS/PROVENYXIS
