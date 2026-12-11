@@ -103,9 +103,12 @@ jobs:
           $installer = Get-ChildItem "dist\installer\PROVENYXIS-*-windows-x64-setup.exe" | Select-Object -First 1
           if (-not $installer) { throw "Installer output was not produced" }
           $installRoot = Join-Path $env:RUNNER_TEMP "provenyxis-installed"
-          Start-Process -FilePath $installer.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR=$installRoot" -Wait
+          $installProcess = Start-Process -FilePath $installer.FullName -ArgumentList @('/S', "/D=$installRoot") -Wait -PassThru
+          if ($installProcess.ExitCode -ne 0) { throw "NSIS installer failed with exit code $($installProcess.ExitCode)" }
           $installedExe = Join-Path $installRoot "PROVENYXIS.exe"
           if (-not (Test-Path $installedExe)) { throw "Installed executable was not found" }
+          $sentinel = Join-Path $env:RUNNER_TEMP "provenyxis-external-sentinel.txt"
+          Set-Content -LiteralPath $sentinel -Value "preserve-me" -Encoding utf8
           $env:PROVENYXIS_SMOKE_ONLY = "1"; $env:PROVENYXIS_SMOKE_PORT = "18101"; $env:PROVENYXIS_SMOKE_HOLD_SECONDS = "3"; $env:PROVENYXIS_WORKSPACE = Join-Path $env:RUNNER_TEMP "provenyxis-installed-workspace"
           $installedProcess = Start-Process -FilePath $installedExe -PassThru
           try {
@@ -117,9 +120,9 @@ jobs:
             Wait-Process -Id $installedProcess.Id -Timeout 10 -ErrorAction SilentlyContinue
             Get-Process -Name PROVENYXIS -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
           }
-          $uninstaller = Join-Path $installRoot "unins000.exe"
+          $uninstaller = Join-Path $installRoot "Uninstall PROVENYXIS.exe"
           if (-not (Test-Path $uninstaller)) { throw "Installer did not create an uninstaller" }
-          $uninstallProcess = Start-Process -FilePath $uninstaller -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS" -Wait -PassThru
+          $uninstallProcess = Start-Process -FilePath $uninstaller -ArgumentList @('/S') -Wait -PassThru
           if ($uninstallProcess.ExitCode -ne 0) { throw "Uninstaller failed with exit code $($uninstallProcess.ExitCode)" }
           $removed = $false
           1..30 | ForEach-Object {
@@ -129,6 +132,7 @@ jobs:
             }
           }
           if (-not $removed) { throw "Uninstall did not remove the application executable within the acceptance timeout" }
+          if ((Get-Content -LiteralPath $sentinel -Raw) -ne "preserve-me`r`n") { throw "External sentinel was modified" }
       - shell: pwsh
         run: |
           $version = python scripts/resolve_release_version.py --ref-type $env:GITHUB_REF_TYPE --ref-name $env:GITHUB_REF_NAME --diagnostic-version $env:PROVENYXIS_DIAGNOSTIC_VERSION
