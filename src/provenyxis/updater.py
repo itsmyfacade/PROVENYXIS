@@ -191,7 +191,7 @@ class UpdateManifest:
         return self.platform == platform_name and self.architecture == architecture
 
 
-def load_manifest_bytes(data: bytes, *, require_signature: bool = False) -> UpdateManifest:
+def load_manifest_bytes(data: bytes, *, require_signature: bool = True) -> UpdateManifest:
     if len(data) > MAX_MANIFEST_BYTES:
         raise UpdateError("manifest exceeds the safe size limit")
     try:
@@ -206,7 +206,7 @@ def load_manifest_bytes(data: bytes, *, require_signature: bool = False) -> Upda
     return manifest
 
 
-def fetch_manifest(url: str, timeout: float = 10.0, *, require_signature: bool = False) -> UpdateManifest:
+def fetch_manifest(url: str, timeout: float = 10.0, *, require_signature: bool = True) -> UpdateManifest:
     parsed = urlparse(url)
     if parsed.scheme != "https":
         raise UpdateError("network update feeds must use HTTPS")
@@ -223,7 +223,7 @@ def stage_artifact(
     current_version: str | None = None,
     channel: str | None = None,
     trusted_keys: dict[str, bytes | str] | None = None,
-    require_signature: bool = False,
+    require_signature: bool = True,
 ) -> Path:
     """Download and atomically stage an artifact after size/hash verification."""
     destination = destination.expanduser().resolve()

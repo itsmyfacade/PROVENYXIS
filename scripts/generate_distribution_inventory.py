@@ -69,6 +69,8 @@ def main() -> int:
         "platform": args.platform,
         "architecture": args.architecture,
         "source_commit": args.source_commit,
+        "artifact_sha256": _digest(artifact) if artifact.is_file() else None,
+        "artifact_size": artifact.stat().st_size if artifact.is_file() else None,
         "artifact": {
             "path": str(artifact),
             "size": artifact.stat().st_size if artifact.is_file() else None,

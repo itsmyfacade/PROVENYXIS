@@ -28,7 +28,7 @@ def main() -> int:
     if repo_root in key_path.parents:
         raise SystemExit("refusing a private signing key located inside the repository")
     try:
-        manifest = load_manifest_bytes(args.manifest.read_bytes())
+        manifest = load_manifest_bytes(args.manifest.read_bytes(), require_signature=False)
         private = Ed25519PrivateKey.from_private_bytes(key_path.read_bytes())
     except (OSError, UpdateError, ValueError) as exc:
         raise SystemExit(f"cannot sign manifest: {exc}") from exc
