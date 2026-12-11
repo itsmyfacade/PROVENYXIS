@@ -24,7 +24,7 @@ as `frontend/provenyxis-concept-01.svg` through `03.svg` for review.
 
 ## Manifest fields
 
-`product`, `version`, `channel`, `platform`, `architecture`,
+`product`, `version`, `release_policy`, `channel`, `platform`, `architecture`,
 `minimum_updater_version`, `published_at`, `source_commit`, `artifact_url`,
 `artifact_name`, `artifact_size`, and `artifact_sha256` are required. Optional
 Ed25519 metadata contains `algorithm`, `key_id`, and a base64 signature over
@@ -36,12 +36,13 @@ provided through the CI secret store or an external release signer; it must not
 be committed to this repository.
 
 Production consumers must call `fetch_manifest(..., require_signature=True)` and
-stage with `require_signature=True` plus an explicit trusted-key map. The
-updater then refuses unsigned metadata before download staging, while retaining
-atomic staging, size/hash checks, expiry checks, channel isolation and
-downgrade protection. Trusted-key maps are external configuration so rotation
-and revocation do not require embedding private keys or changing application
-source.
+stage with `require_signature=True`, an explicit expected release policy, and an
+explicit trusted-key map. The updater refuses unsigned metadata before download
+staging, rejects unsupported or cross-policy manifests, and binds the persistent
+trust checkpoint to the accepted policy. It retains atomic staging, size/hash
+checks, expiry checks, channel isolation and downgrade protection. Trusted-key
+maps are external configuration so rotation and revocation do not require
+embedding private keys or changing application source.
 
 `scripts/sign_update_manifest.py` prepares a signed manifest from a key file
 outside the repository. It refuses keys inside the checkout and never prints
@@ -86,6 +87,16 @@ artifact-bound SBOM and notices, a cryptographically signed update manifest,
 independently verified platform signatures and explicit Founder authorization
 before returning success. The `--simulation` option is test-only and returns
 `SIMULATED_NOT_RELEASE_AUTHORIZED`; it can never authorize publication.
+
+`provenyxis-zero-cost-public-v1` is a documented policy identifier for a
+possible future profile. It does not by itself authorize publication. The
+profile requires signed release manifests, exact artifact binding, internal
+inventory binding, native acceptance, licensing evidence, separate Founder
+authorization, and clear disclosure that unsigned Windows binaries and ad-hoc
+macOS bundles do not have operating-system publisher trust. The zero-cost
+validator never authorizes publication. The current publication workflow and
+release gate remain default-deny until a separately reviewed integration is
+authorized.
 
 `scripts/verify_release_assets.py` rejects missing, unexpected, stale or
 substituted release files before publication. The release workflow uses

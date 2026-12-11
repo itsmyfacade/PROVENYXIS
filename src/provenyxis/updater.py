@@ -26,6 +26,9 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from packaging.version import InvalidVersion, Version
 
 PRODUCT = "PROVENYXIS"
+COMMERCIAL_TRUST_POLICY_ID = "provenyxis-commercial-trust-v1"
+ZERO_COST_POLICY_ID = "provenyxis-zero-cost-public-v1"
+SUPPORTED_POLICIES = frozenset({COMMERCIAL_TRUST_POLICY_ID, ZERO_COST_POLICY_ID})
 SUPPORTED_CHANNELS = frozenset({"stable", "preview"})
 SUPPORTED_PLATFORMS = frozenset({"windows", "macos"})
 SUPPORTED_ARCHITECTURES = frozenset({"x64", "arm64"})
@@ -83,6 +86,7 @@ class UpdateManifest:
     signature: dict[str, str] | None = None
     expires_at: str | None = None
     release_notes: str | None = None
+    release_policy: str = COMMERCIAL_TRUST_POLICY_ID
 
     @classmethod
     def from_dict(cls, payload: dict[str, Any]) -> UpdateManifest:
@@ -102,6 +106,9 @@ class UpdateManifest:
             raise UpdateError("unsupported release platform")
         if payload["architecture"] not in SUPPORTED_ARCHITECTURES:
             raise UpdateError("unsupported release architecture")
+        release_policy = str(payload.get("release_policy", COMMERCIAL_TRUST_POLICY_ID))
+        if release_policy not in SUPPORTED_POLICIES:
+            raise UpdateError("unsupported release policy")
         _version(str(payload["version"]))
         _version(str(payload["minimum_updater_version"]))
         published_at = _iso_timestamp(str(payload["published_at"]))
@@ -144,6 +151,7 @@ class UpdateManifest:
             signature={str(k): str(v) for k, v in signature.items()} if signature else None,
             expires_at=expires_at,
             release_notes=str(payload["release_notes"]) if payload.get("release_notes") is not None else None,
+            release_policy=release_policy,
         )
 
     def payload_bytes(self) -> bytes:
@@ -203,8 +211,11 @@ class UpdateTrustState:
     last_version: str | None = None
     last_published_at: str | None = None
     last_source_commit: str | None = None
+    policy_id: str | None = None
 
     def validate_candidate(self, manifest: UpdateManifest) -> None:
+        if self.policy_id and self.policy_id != manifest.release_policy:
+            raise UpdateError("update release policy does not match the accepted policy")
         if self.last_published_at and datetime.fromisoformat(manifest.published_at) <= datetime.fromisoformat(self.last_published_at):
             raise UpdateError("update manifest is a replay or is not newer than the accepted release")
         if self.last_version and _version(manifest.version) <= _version(self.last_version):
@@ -214,9 +225,10 @@ class UpdateTrustState:
         self.last_version = manifest.version
         self.last_published_at = manifest.published_at
         self.last_source_commit = manifest.source_commit
+        self.policy_id = manifest.release_policy
 
 
-def load_manifest_bytes(data: bytes, *, require_signature: bool = True, allow_insecure_test_mode: bool = False) -> UpdateManifest:
+def load_manifest_bytes(data: bytes, *, require_signature: bool = True, allow_insecure_test_mode: bool = False, expected_policy: str = COMMERCIAL_TRUST_POLICY_ID) -> UpdateManifest:
     if not require_signature and not allow_insecure_test_mode:
         raise UpdateError("unsigned manifest parsing is restricted to explicit test mode")
     if len(data) > MAX_MANIFEST_BYTES:
@@ -228,12 +240,14 @@ def load_manifest_bytes(data: bytes, *, require_signature: bool = True, allow_in
     if not isinstance(payload, dict):
         raise UpdateError("manifest root must be an object")
     manifest = UpdateManifest.from_dict(payload)
+    if manifest.release_policy != expected_policy:
+        raise UpdateError("update release policy does not match the configured updater policy")
     if require_signature and manifest.signature is None:
         raise UpdateError("signed update metadata is required")
     return manifest
 
 
-def fetch_manifest(url: str, timeout: float = 10.0, *, require_signature: bool = True, allow_insecure_test_mode: bool = False) -> UpdateManifest:
+def fetch_manifest(url: str, timeout: float = 10.0, *, require_signature: bool = True, allow_insecure_test_mode: bool = False, expected_policy: str = COMMERCIAL_TRUST_POLICY_ID) -> UpdateManifest:
     if not require_signature and not allow_insecure_test_mode:
         raise UpdateError("unsigned manifest fetching is restricted to explicit test mode")
     parsed = urlparse(url)
@@ -241,7 +255,7 @@ def fetch_manifest(url: str, timeout: float = 10.0, *, require_signature: bool =
         raise UpdateError("network update feeds must use HTTPS")
     request = Request(url, headers={"Accept": "application/json", "User-Agent": "PROVENYXIS-Updater/1"})
     with _open_https(request, timeout) as response:
-        return load_manifest_bytes(response.read(MAX_MANIFEST_BYTES + 1), require_signature=require_signature, allow_insecure_test_mode=allow_insecure_test_mode)
+        return load_manifest_bytes(response.read(MAX_MANIFEST_BYTES + 1), require_signature=require_signature, allow_insecure_test_mode=allow_insecure_test_mode, expected_policy=expected_policy)
 
 
 def stage_artifact(
@@ -255,10 +269,13 @@ def stage_artifact(
     require_signature: bool = True,
     trust_state_path: Path | None = None,
     allow_insecure_test_mode: bool = False,
+    expected_policy: str = COMMERCIAL_TRUST_POLICY_ID,
 ) -> Path:
     """Download and atomically stage an artifact after size/hash verification."""
     if not require_signature and not allow_insecure_test_mode:
         raise UpdateError("unsigned artifact staging is restricted to explicit test mode")
+    if manifest.release_policy != expected_policy:
+        raise UpdateError("update release policy does not match the configured updater policy")
     destination = destination.expanduser().resolve()
     destination.mkdir(parents=True, exist_ok=True)
     if require_signature and (not trusted_keys or not manifest.verify_signature(trusted_keys)):
@@ -392,6 +409,7 @@ def load_trust_state(path: Path | None) -> UpdateTrustState:
             last_version=data.get("last_version"),
             last_published_at=data.get("last_published_at"),
             last_source_commit=data.get("last_source_commit"),
+            policy_id=data.get("policy_id"),
         )
         if state.last_published_at:
             state.last_published_at = _iso_timestamp(str(state.last_published_at))
