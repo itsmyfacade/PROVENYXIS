@@ -17,6 +17,8 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
+    environment:
+      name: provenyxis-public-release
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -126,8 +128,10 @@ jobs:
           Copy-Item $installer.FullName ".\$($installer.Name)"
           Get-FileHash $installer.FullName -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $($installer.Name)" } | Out-File ".\$($installer.Name).sha256" -Encoding ascii
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_release == true
         with:
           name: provenyxis-windows-x64
+          retention-days: 1
           path: |
             PROVENYXIS-*-windows-x64-portable.zip
             PROVENYXIS-*-windows-x64-portable.zip.sha256
@@ -145,6 +149,8 @@ jobs:
           - runner: macos-15
             arch: arm64
     runs-on: ${{ matrix.runner }}
+    environment:
+      name: provenyxis-public-release
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -283,8 +289,10 @@ jobs:
           for i in $(seq 1 30); do curl --fail --silent http://127.0.0.1:18104/health && exit 0; sleep 0.5; done
           exit 1
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_release == true
         with:
           name: provenyxis-macos-${{ matrix.arch }}
+          retention-days: 1
           path: |
             PROVENYXIS-*-macos-${{ matrix.arch }}.zip
             PROVENYXIS-*-macos-${{ matrix.arch }}.zip.sha256
