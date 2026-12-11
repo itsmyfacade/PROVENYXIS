@@ -25,6 +25,7 @@ def main() -> int:
     parser.add_argument("--architecture", choices=("x64", "arm64"), required=True)
     parser.add_argument("--source-commit", required=True)
     parser.add_argument("--minimum-updater-version", default="0.1.0")
+    parser.add_argument("--release-policy", default="provenyxis-commercial-trust-v1")
     args = parser.parse_args()
     if urlparse(args.download_url).scheme not in {"https", "file"}:
         args.download_url = args.artifact.resolve().as_uri()
@@ -46,6 +47,7 @@ def main() -> int:
         "signature": None,
         "authenticity": "unsigned-preview-metadata",
         "release_notes": "Unsigned development preview; installation remains user-controlled.",
+        "release_policy": args.release_policy,
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")

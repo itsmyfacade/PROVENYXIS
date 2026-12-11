@@ -10,11 +10,14 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from provenyxis.updater import (
+    COMMERCIAL_TRUST_POLICY_ID,
+    ZERO_COST_POLICY_ID,
     UpdateError,
     UpdateManifest,
     UpdatePreferences,
     UpdateTrustState,
     automatic_install_allowed,
+    load_manifest_bytes,
     load_preferences,
     save_preferences,
     stage_artifact,
@@ -217,3 +220,22 @@ def test_controlled_signed_transition_preserves_workspace(tmp_path):
     staged = stage_artifact(signed, tmp_path / "staged", current_version="0.2.0-preview.1", channel="preview", require_signature=True, trusted_keys={"controlled-fixture": private.public_key().public_bytes_raw()}, trust_state_path=tmp_path / "state" / "trust.json")
     assert staged.read_bytes() == artifact.read_bytes()
     assert (workspace / "user-data.txt").read_text(encoding="utf-8") == "preserve"
+
+
+def test_updater_rejects_cross_policy_manifest_transition(tmp_path: Path):
+    item = manifest(tmp_path)
+    zero_cost = UpdateManifest.from_dict({**item.__dict__, "release_policy": ZERO_COST_POLICY_ID})
+    with pytest.raises(UpdateError, match="release policy"):
+        stage_artifact(zero_cost, tmp_path / "wrong-policy", require_signature=False, allow_insecure_test_mode=True)
+    state = UpdateTrustState(policy_id=COMMERCIAL_TRUST_POLICY_ID)
+    with pytest.raises(UpdateError, match="release policy"):
+        state.validate_candidate(zero_cost)
+
+
+def test_updater_requires_explicit_zero_cost_policy_binding(tmp_path: Path):
+    item = manifest(tmp_path)
+    with pytest.raises(UpdateError, match="release policy"):
+        load_manifest_bytes(json.dumps(item.__dict__).encode(), require_signature=False, allow_insecure_test_mode=True, expected_policy=ZERO_COST_POLICY_ID)
+    zero_cost = UpdateManifest.from_dict({**item.__dict__, "release_policy": ZERO_COST_POLICY_ID})
+    loaded = load_manifest_bytes(json.dumps(zero_cost.__dict__).encode(), require_signature=False, allow_insecure_test_mode=True, expected_policy=ZERO_COST_POLICY_ID)
+    assert loaded.release_policy == ZERO_COST_POLICY_ID

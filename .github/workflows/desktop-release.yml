@@ -87,20 +87,19 @@ jobs:
       - name: Build and install-test Windows installer
         shell: pwsh
         run: |
-          $isccCandidates = @(
-            (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 7\ISCC.exe'),
-            (Join-Path ${env:ProgramFiles} 'Inno Setup 7\ISCC.exe'),
-            (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'),
-            (Join-Path ${env:ProgramFiles} 'Inno Setup 6\ISCC.exe')
+          $makensisCandidates = @(
+            (Join-Path ${env:ProgramFiles} 'NSIS\makensis.exe'),
+            (Join-Path ${env:ProgramFiles(x86)} 'NSIS\makensis.exe')
           )
-          $pathIscc = Get-Command ISCC.exe -ErrorAction SilentlyContinue
-          if ($pathIscc) { $isccCandidates += $pathIscc.Source }
-          $iscc = $isccCandidates | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
-          if (-not $iscc) { throw "Supported Inno Setup compiler not found. Checked standard Inno Setup 7 and 6 paths plus PATH for ISCC.exe." }
+          $pathMakensis = Get-Command makensis.exe -ErrorAction SilentlyContinue
+          if ($pathMakensis) { $makensisCandidates += $pathMakensis.Source }
+          $makensis = $makensisCandidates | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
+          if (-not $makensis) { throw "Approved NSIS compiler not found. Install NSIS 3.x in the runner image or provide makensis.exe on PATH; no unverified download is attempted." }
           $version = python scripts/resolve_release_version.py --ref-type $env:GITHUB_REF_TYPE --ref-name $env:GITHUB_REF_NAME --diagnostic-version $env:PROVENYXIS_DIAGNOSTIC_VERSION
           if ($LASTEXITCODE -ne 0) { throw "Could not resolve a validated PROVENYXIS version" }
-          & $iscc "/DMyAppVersion=$version" "desktop\PROVENYXIS.iss"
-          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
+          $numericVersion = (($version -replace '-.*$','').Split('.') + @('0','0','0','0'))[0..3] -join '.'
+          & $makensis "/DAPP_VERSION=$numericVersion" "/DAPP_DISPLAY_VERSION=$version" "desktop\PROVENYXIS.nsi"
+          if ($LASTEXITCODE -ne 0) { throw "NSIS failed with exit code $LASTEXITCODE" }
           $installer = Get-ChildItem "dist\installer\PROVENYXIS-*-windows-x64-setup.exe" | Select-Object -First 1
           if (-not $installer) { throw "Installer output was not produced" }
           $installRoot = Join-Path $env:RUNNER_TEMP "provenyxis-installed"

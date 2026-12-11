@@ -64,6 +64,12 @@ jobs:
       - name: Build native macOS BUNDLE
         shell: bash
         run: pyinstaller --noconfirm --clean desktop/PROVENYXIS.spec
+      - name: Apply ad-hoc diagnostic signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          codesign --force --deep --sign - dist/PROVENYXIS.app
+          codesign --verify --deep --strict --verbose=2 dist/PROVENYXIS.app
       - name: Validate native app bundle
         shell: bash
         run: |
@@ -77,6 +83,25 @@ jobs:
           test -x dist/PROVENYXIS.app/Contents/MacOS/PROVENYXIS
           file dist/PROVENYXIS.app/Contents/MacOS/PROVENYXIS
           otool -hv dist/PROVENYXIS.app/Contents/MacOS/PROVENYXIS
+          codesign --display --verbose=4 dist/PROVENYXIS.app 2>&1 | grep -E 'Signature=adhoc|Identifier=com.itsmyfacade.provenyxis'
+          python scripts/generate_distribution_inventory.py \
+            --artifact dist/PROVENYXIS.app \
+            --output "$RUNNER_TEMP/provenyxis-macos-arm64-inventory.json" \
+            --version "$PROVENYXIS_DIAGNOSTIC_VERSION" \
+            --platform macos \
+            --architecture arm64 \
+            --source-commit "$GITHUB_SHA" \
+            --release-id "diagnostic-$GITHUB_RUN_ID"
+          python - "$RUNNER_TEMP/provenyxis-macos-arm64-inventory.json" <<'PY'
+          import json
+          import sys
+
+          payload = json.load(open(sys.argv[1], encoding="utf-8"))
+          assert payload["artifact_type"] == "directory"
+          assert payload["internal_inventory_sha256"]
+          assert payload["platform"] == "macos"
+          assert payload["architecture"] == "arm64"
+          PY
       - name: Run native functional acceptance without exporting binaries
         shell: bash
         run: |

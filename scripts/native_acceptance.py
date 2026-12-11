@@ -41,19 +41,63 @@ def _wait_ready(base: str, process: subprocess.Popen[bytes]) -> None:
 def _stop(process: subprocess.Popen[bytes]) -> None:
     if process.poll() is None:
         try:
-            process.wait(timeout=25)
+            process.wait(timeout=30)
         except subprocess.TimeoutExpired:
-            process.terminate()
-            try:
-                process.wait(timeout=15)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                process.wait(timeout=15)
+            process.kill()
+            process.wait(timeout=15)
+            raise RuntimeError("packaged application did not perform a graceful shutdown")
     if process.returncode not in (0, -15, 143):
         raise RuntimeError(f"packaged application exited with {process.returncode}")
 
 
-def _run_once(executable: Path, workspace: Path, port: int, fixture_root: Path) -> None:
+def _overview(base: str) -> dict:
+    return _call(base, "/v1/overview")
+
+
+def _retrieval_record(base: str, query: str, filename: str) -> dict:
+    result = _call(
+        base,
+        "/v1/retrieve",
+        method="POST",
+        body=json.dumps({"query": query, "mode": "bm25", "top_k": 5}).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    matching = next((row for row in result.get("results", []) if row.get("source", {}).get("filename") == filename), None)
+    if not matching:
+        raise AssertionError(f"retrieval did not return {filename}: {result}")
+    source = matching.get("source", {})
+    record = {
+        "filename": filename,
+        "document_id": matching.get("document_id"),
+        "version_id": matching.get("version_id"),
+        "chunk_id": matching.get("chunk_id"),
+        "content_hash": source.get("content_hash") or matching.get("content_hash"),
+    }
+    if not all(record[key] for key in ("document_id", "version_id", "chunk_id")):
+        raise AssertionError(f"citation lineage missing for {filename}: {matching}")
+    return record
+
+
+def _assert_insufficient_evidence(base: str) -> None:
+    insufficient = _call(
+        base,
+        "/v1/retrieve",
+        method="POST",
+        body=json.dumps({"query": "zebra quantum cobalt", "mode": "bm25", "top_k": 5}).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    if insufficient.get("results"):
+        raise AssertionError(f"insufficient-evidence query returned results: {insufficient}")
+
+
+def _assert_persisted(initial_records: list[dict], initial_overview: dict, persisted_records: list[dict], persisted_overview: dict) -> None:
+    if initial_records != persisted_records:
+        raise AssertionError(f"persisted citation lineage changed after restart: {initial_records} != {persisted_records}")
+    if initial_overview.get("documents") != persisted_overview.get("documents"):
+        raise AssertionError("persisted document count changed after restart")
+
+
+def _run_phase(executable: Path, workspace: Path, port: int, *, ingest: bool) -> tuple[list[dict], dict]:
     stop_file = workspace.parent / f"provenyxis-stop-{port}"
     stop_file.unlink(missing_ok=True)
     environment = os.environ.copy()
@@ -70,44 +114,34 @@ def _run_once(executable: Path, workspace: Path, port: int, fixture_root: Path) 
     base = f"http://127.0.0.1:{port}"
     try:
         _wait_ready(base, process)
-        for filename, payload in (
-            ("native-acceptance.txt", b"PROVENYXIS native acceptance TXT citation evidence."),
-            ("native-acceptance.pdf", create_pdf("PROVENYXIS native acceptance PDF citation evidence.")),
-        ):
-            result = _call(
-                base,
-                "/v1/documents",
-                method="POST",
-                body=payload,
-                headers={
-                    "x-filename": filename,
-                    "x-project": "native-acceptance",
-                    "x-department": "engineering",
-                    "x-document-type": "report",
-                },
-            )
-            if result.get("chunks", 0) < 1:
-                raise AssertionError(f"no indexed chunks for {filename}: {result}")
-        result = _call(
-            base,
-            "/v1/retrieve",
-            method="POST",
-            body=json.dumps({"query": "PDF citation evidence", "mode": "bm25", "top_k": 5}).encode(),
-            headers={"Content-Type": "application/json"},
-        )
-        rows = result.get("results", [])
-        matching = next((row for row in rows if row.get("source", {}).get("filename") == "native-acceptance.pdf"), None)
-        if not matching or not matching.get("document_id") or not matching.get("version_id") or not matching.get("chunk_id"):
-            raise AssertionError(f"citation lineage missing: {result}")
-        insufficient = _call(
-            base,
-            "/v1/retrieve",
-            method="POST",
-            body=json.dumps({"query": "zebra quantum cobalt", "mode": "bm25", "top_k": 5}).encode(),
-            headers={"Content-Type": "application/json"},
-        )
-        if insufficient.get("results"):
-            raise AssertionError(f"insufficient-evidence query returned results: {insufficient}")
+        if ingest:
+            for filename, payload in (
+                ("native-acceptance.txt", b"PROVENYXIS native acceptance TXT citation evidence."),
+                ("native-acceptance.pdf", create_pdf("PROVENYXIS native acceptance PDF citation evidence.")),
+            ):
+                result = _call(
+                    base,
+                    "/v1/documents",
+                    method="POST",
+                    body=payload,
+                    headers={
+                        "x-filename": filename,
+                        "x-project": "native-acceptance",
+                        "x-department": "engineering",
+                        "x-document-type": "report",
+                    },
+                )
+                if result.get("chunks", 0) < 1:
+                    raise AssertionError(f"no indexed chunks for {filename}: {result}")
+        records = [
+            _retrieval_record(base, "TXT citation evidence", "native-acceptance.txt"),
+            _retrieval_record(base, "PDF citation evidence", "native-acceptance.pdf"),
+        ]
+        overview = _overview(base)
+        if overview.get("documents") != 2:
+            raise AssertionError(f"unexpected persisted document count: {overview}")
+        _assert_insufficient_evidence(base)
+        return records, overview
     finally:
         stop_file.write_text("stop\n", encoding="utf-8")
         _stop(process)
@@ -119,6 +153,7 @@ def main() -> int:
     parser.add_argument("--workspace", type=Path, required=True)
     parser.add_argument("--sentinel", type=Path, required=True)
     parser.add_argument("--port", type=int, default=18120)
+    parser.add_argument("--verify-only", action="store_true", help="verify an existing workspace without ingesting fixtures")
     args = parser.parse_args()
     executable = args.executable
     if executable.suffix == ".app":
@@ -127,14 +162,21 @@ def main() -> int:
         raise SystemExit(f"packaged executable does not exist: {executable}")
     args.workspace.mkdir(parents=True, exist_ok=True)
     args.sentinel.parent.mkdir(parents=True, exist_ok=True)
-    args.sentinel.write_text("native-acceptance-sentinel\n", encoding="utf-8")
-    fixture_root = args.workspace.parent / "provenyxis-native-fixtures"
-    fixture_root.mkdir(parents=True, exist_ok=True)
-    _run_once(executable, args.workspace, args.port, fixture_root)
-    _run_once(executable, args.workspace, args.port + 1, fixture_root)
-    if args.sentinel.read_text(encoding="utf-8") != "native-acceptance-sentinel\n":
+    sentinel_bytes = args.sentinel.read_bytes() if args.sentinel.exists() else b"native-acceptance-sentinel\n"
+    if not args.sentinel.exists():
+        args.sentinel.write_bytes(sentinel_bytes)
+    if args.verify_only:
+        persisted_records, persisted_overview = _run_phase(executable, args.workspace, args.port, ingest=False)
+        status = {"status": "passed", "mode": "verify-only", "persisted_records": persisted_records, "document_count": persisted_overview.get("documents")}
+    else:
+        initial_records, initial_overview = _run_phase(executable, args.workspace, args.port, ingest=True)
+        persisted_records, persisted_overview = _run_phase(executable, args.workspace, args.port + 1, ingest=False)
+        _assert_persisted(initial_records, initial_overview, persisted_records, persisted_overview)
+        status = {"status": "passed", "mode": "initial-and-restart", "persisted_records": persisted_records, "document_count": persisted_overview.get("documents")}
+    if args.sentinel.read_bytes() != sentinel_bytes:
         raise SystemExit("external sentinel changed")
-    print(json.dumps({"status": "passed", "workspace": str(args.workspace), "sentinel": str(args.sentinel)}))
+    status.update({"workspace": str(args.workspace), "sentinel": str(args.sentinel)})
+    print(json.dumps(status))
     return 0
 
 

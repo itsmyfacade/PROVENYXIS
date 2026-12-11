@@ -24,6 +24,16 @@ py -m venv .venv
 
 Open `http://127.0.0.1:8100/ui`. Model-enabled workflows require separately provisioned, license-reviewed model assets; no model cache is included in the repository or preview artifacts.
 
+## Zero-cost source installation
+
+Source installation is the currently available distribution path that does not
+claim Windows publisher trust or Apple notarization. Use a fresh virtual
+environment, install the documented extras, set a private workspace, and start
+the API or desktop launcher using the commands above. Keep optional OCR and
+model assets outside the repository until their licenses and provenance are
+reviewed. Do not disable SmartScreen, Gatekeeper, antivirus, or other
+operating-system controls.
+
 ## License and corresponding source
 
 PROVENYXIS-authored material is licensed under AGPL-3.0-only; see the
