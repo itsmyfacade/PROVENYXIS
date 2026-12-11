@@ -8,6 +8,9 @@
 - [ ] Complete Python/JavaScript/Rust/native SBOM is generated.
 - [ ] Third-party notices are included in source and each artifact.
 - [x] Artifact-level inventory tooling records file hashes, native-file scope and SBOM/notice references.
+- [x] Artifact inventories bind extracted bundle contents with a deterministic internal inventory digest in addition to an outer archive digest where applicable.
+- [ ] Final ARM64 onedir macOS bundle inventory executed on the changed source revision.
+- [ ] Secure private transport for final platform artifacts configured and independently governed.
 - [x] A fail-closed release gate reports source identity, artifact, manifest, platform-signing and Founder-approval status.
 - [ ] Generated datasets and model caches are excluded from normal source control.
 - [ ] Artifact checksums are generated.

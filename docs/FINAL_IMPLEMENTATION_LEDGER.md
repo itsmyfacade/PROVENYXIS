@@ -2,6 +2,15 @@
 
 Canonical ledger for Final Implementation Phase maintenance work. Statuses are evidence-based and distinguish local validation, public deployment validation, CI execution, research execution, and external blockers.
 
+## Cross-platform distribution hardening checkpoint
+
+- `IMPLEMENTED_NOT_EXECUTED`: macOS packaging now uses an onedir `COLLECT` tree inside the canonical `PROVENYXIS.app`; Windows packaging remains one-file and installer-compatible. Native execution of the changed bundle remains remote-only from this Windows host.
+- `IMPLEMENTED_NOT_EXECUTED`: `scripts/native_acceptance.py` provides packaged-app TXT/PDF ingestion, retrieval citation lineage, insufficient-evidence, restart persistence, clean process, and external-sentinel assertions. It is wired into the macOS diagnostic workflow, which does not export binaries.
+- `VERIFIED`: workflow version resolution is centralized in `scripts/resolve_release_version.py`, with regression coverage for valid branch diagnostics, valid tags, malformed versions, and invalid tag contexts.
+- `VERIFIED`: artifact inventories now include an `internal_inventory_sha256` for directory or bundle contents, in addition to the outer artifact digest where applicable.
+- `BLOCKED_EXTERNAL`: public release publication remains disabled until an approved private artifact transport and corresponding governance are available. Platform jobs no longer upload desktop binaries as Actions artifacts before final authorization.
+- Historical workflow runs and release records below retain their original factual evidence and are not rewritten by this current-state checkpoint.
+
 | ID | Scope | Requirement | Implementation | Status | Acceptance command / evidence | Remaining action |
 |---|---|---|---|---|---|---|
 | FND-01 | 01 | Preserve source history and authorized remote | Git `main`, `origin` | VERIFIED | `git ls-remote origin refs/heads/main` → `8f027373f827aeec50d3df8a6f43bf65a69c1e3a` | None |
@@ -304,3 +313,11 @@ Canonical ledger for Final Implementation Phase maintenance work. Statuses are e
 - `VERIFIED`: Inno Setup 7.1.1 was available locally. A fresh unsigned installer compiled successfully, installed into a disposable directory, produced an uninstaller, and uninstalled with exit 0. An external workspace sentinel was preserved. The installer was `NotSigned`, so this is functional acceptance only, not trusted distribution acceptance. Existing-installation upgrade acceptance was not executed.
 - `BLOCKED_EXTERNAL`: macOS ARM64 native execution, Developer ID signing, notarization, stapling and Gatekeeper acceptance require the hosted macOS runner and external Apple identity.
 - `BLOCKED_EXTERNAL`: Production Authenticode, signed update manifests, artifact-level licensing clearance, protected environment reviewer configuration and Founder distribution authorization remain unavailable. No public binary distribution is authorized.
+
+## Cross-platform hardening final validation checkpoint
+
+- `VERIFIED`: The disposable source-host acceptance run exercised the existing Playwright browser suite against a temporary database and local API. Desktop and mobile views, navigation, retrieval, Finance, Legal, Benchmark and System Health passed with zero browser console errors. Connected answerable and insufficient-evidence checks also passed in the disposable acceptance copy.
+- `VERIFIED`: Synthetic Windows upgrade mechanics used separately built `0.1.0-preview.1` and `0.1.0-preview.2` installers. Installed executable metadata changed between versions, native acceptance passed before and after upgrade, the workspace persisted, the external sentinel was preserved, and uninstall removed the installed executable. This is synthetic mechanics evidence, not historical production upgrade evidence.
+- `VERIFIED`: Distribution inventories now include non-followed symlink records and include those records in the deterministic internal inventory digest. Symlink targets are recorded without extraction or arbitrary path traversal.
+- `BLOCKED_EXTERNAL`: The updated macOS onedir bundle and native acceptance harness remain implemented and ready for the ARM64 diagnostic workflow, but that remote execution was not dispatched in this assignment. Developer ID signing, notarization, stapling and Gatekeeper acceptance remain external.
+- `BLOCKED_EXTERNAL`: Public publication remains disabled until an approved private artifact transport, final artifact-level licensing clearance, production platform signing evidence, protected release governance and Founder authorization are available.

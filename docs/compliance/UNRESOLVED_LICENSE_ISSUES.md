@@ -6,3 +6,10 @@
 4. Model revisions, hashes, base lineage and dataset terms are not yet pinned for release.
 5. Transitive Python, JavaScript, native, Docker and future Rust/desktop dependencies are not yet represented in a complete SBOM.
 6. No public release, installer, Docker image, model pack or hosted service is approved by this inventory.
+
+## Current artifact-level evidence status
+
+- `VERIFIED`: `scripts/generate_distribution_inventory.py` hashes every non-symlink file in a concrete artifact or extracted bundle and records a deterministic `internal_inventory_sha256`. File-level inventory does not imply legal clearance.
+- `IMPLEMENTED_NOT_EXECUTED`: the Windows executable inventory path and the macOS `.app` bundle inventory path are available to release jobs, but the changed macOS onedir bundle requires a fresh ARM64 runner execution before its final inventory is accepted.
+- `BLOCKED_EXTERNAL`: authentic Tesseract and language-data provenance, model revision and license records, native library notices, and complete transitive redistribution review still require Founder or legal review.
+- `BLOCKED_EXTERNAL`: public binary distribution remains disabled until platform signing, notarization, governance, authorization, and approved private artifact transport are available.

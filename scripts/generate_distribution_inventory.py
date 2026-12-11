@@ -36,6 +36,17 @@ def _files(root: Path) -> list[Path]:
     return sorted(path for path in root.rglob("*") if path.is_file() and not path.is_symlink())
 
 
+def _symlinks(root: Path) -> list[Path]:
+    if root.is_file():
+        return []
+    return sorted(path for path in root.rglob("*") if path.is_symlink())
+
+
+def _inventory_digest(entries: list[dict[str, object]]) -> str:
+    canonical = json.dumps(entries, separators=(",", ":"), sort_keys=True).encode("utf-8")
+    return hashlib.sha256(canonical).hexdigest()
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--artifact", type=Path, required=True, help="File or extracted distribution directory")
@@ -54,6 +65,7 @@ def main() -> int:
     if not artifact.exists():
         raise SystemExit(f"artifact does not exist: {artifact}")
     files = _files(artifact)
+    symlinks = _symlinks(artifact)
     base = artifact.parent if artifact.is_file() else artifact
     entries = [
         {
@@ -64,6 +76,17 @@ def main() -> int:
         }
         for path in files
     ]
+    symlink_entries = [
+        {
+            "path": str(path.relative_to(base)).replace("\\", "/"),
+            "target": os.readlink(path),
+            "kind": "symlink",
+        }
+        for path in symlinks
+    ]
+    inventory_digest = _inventory_digest(entries + symlink_entries)
+    artifact_digest = _digest(artifact) if artifact.is_file() else None
+    artifact_size = artifact.stat().st_size if artifact.is_file() else None
     payload = {
         "product": args.product,
         "version": args.version,
@@ -71,14 +94,18 @@ def main() -> int:
         "architecture": args.architecture,
         "source_commit": args.source_commit,
         "release_id": args.release_id,
-        "artifact_sha256": _digest(artifact) if artifact.is_file() else None,
-        "artifact_size": artifact.stat().st_size if artifact.is_file() else None,
+        "artifact_sha256": artifact_digest,
+        "artifact_size": artifact_size,
+        "internal_inventory_sha256": inventory_digest,
         "artifact": {
             "path": str(artifact),
-            "size": artifact.stat().st_size if artifact.is_file() else None,
-            "sha256": _digest(artifact) if artifact.is_file() else None,
+            "size": artifact_size,
+            "sha256": artifact_digest,
+            "internal_inventory_sha256": inventory_digest,
         },
         "files": entries,
+        "symlinks": symlink_entries,
+        "symlink_count": len(symlink_entries),
         "native_file_count": sum(item["kind"] == "native" for item in entries),
         "sbom_references": [str(path.resolve()) for path in args.sbom],
         "notice_references": [str(path.resolve()) for path in args.notices],
