@@ -3,6 +3,11 @@ name: provenyxis-desktop-release
 on:
   workflow_dispatch:
     inputs:
+      diagnostic_version:
+        description: "Preview version used for non-tag diagnostic builds"
+        required: false
+        default: "0.1.0-preview.0"
+        type: string
       publish_release:
         description: "Publish a desktop release only after artifact, licensing, and signing approval"
         required: true
@@ -29,7 +34,7 @@ jobs:
       - name: Validate tag and write build identity
         shell: pwsh
         run: |
-          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { '${{ inputs.diagnostic_version }}' }
           if ($version -notmatch '^0\.1\.0-preview\.\d+$') { throw "Unsupported PROVENYXIS preview version: $version" }
           $identity = @{ product = 'PROVENYXIS'; version = $version; commit = $env:GITHUB_SHA; build_id = $env:GITHUB_RUN_ID; build_timestamp = (Get-Date).ToUniversalTime().ToString('o') } | ConvertTo-Json
           Set-Content -LiteralPath frontend/build-info.json -Value $identity -Encoding utf8
@@ -37,10 +42,10 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force release | Out-Null
-          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { '${{ inputs.diagnostic_version }}' }
           python scripts/generate_python_sbom.py --output release/provenyxis-windows-sbom.json --version $version --source-commit $env:GITHUB_SHA --release-id $env:GITHUB_REF_NAME --artifact-scope "windows-x64 preview executable build environment"
           python scripts/generate_third_party_notices.py --output release/provenyxis-windows-notices.json --version $version --source-commit $env:GITHUB_SHA --release-id $env:GITHUB_REF_NAME --artifact-scope "windows-x64 preview executable build environment"
-          python -c "import json; json.load(open('release/provenyxis-python-sbom.json', encoding='utf-8')); json.load(open('release/THIRD_PARTY_NOTICES.json', encoding='utf-8'))"
+          python -c "import json; json.load(open('release/provenyxis-windows-sbom.json', encoding='utf-8')); json.load(open('release/provenyxis-windows-notices.json', encoding='utf-8'))"
       - run: pyinstaller --noconfirm --clean desktop/PROVENYXIS.spec
       - name: Inspect packaged archive inventory
         shell: pwsh
@@ -79,9 +84,17 @@ jobs:
       - name: Build and install-test Windows installer
         shell: pwsh
         run: |
-          $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "${env:ProgramFiles}\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
-          if (-not $iscc) { throw "Inno Setup 6 (ISCC.exe) is not available on the runner" }
-          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          $isccCandidates = @(
+            (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 7\ISCC.exe'),
+            (Join-Path ${env:ProgramFiles} 'Inno Setup 7\ISCC.exe'),
+            (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'),
+            (Join-Path ${env:ProgramFiles} 'Inno Setup 6\ISCC.exe')
+          )
+          $pathIscc = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+          if ($pathIscc) { $isccCandidates += $pathIscc.Source }
+          $iscc = $isccCandidates | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
+          if (-not $iscc) { throw "Supported Inno Setup compiler not found. Checked standard Inno Setup 7 and 6 paths plus PATH for ISCC.exe." }
+          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { '${{ inputs.diagnostic_version }}' }
           & $iscc "/DMyAppVersion=$version" "desktop\PROVENYXIS.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
           $installer = Get-ChildItem "dist\installer\PROVENYXIS-*-windows-x64-setup.exe" | Select-Object -First 1
@@ -115,7 +128,7 @@ jobs:
           if (-not $removed) { throw "Uninstall did not remove the application executable within the acceptance timeout" }
       - shell: pwsh
         run: |
-          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { '${{ inputs.diagnostic_version }}' }
           $portable = "PROVENYXIS-$version-windows-x64-portable.zip"
           Compress-Archive -Path dist/PROVENYXIS.exe -DestinationPath $portable
           Get-FileHash $portable -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $portable" } | Out-File "$portable.sha256" -Encoding ascii
@@ -161,7 +174,7 @@ jobs:
       - name: Write macOS build identity
         shell: bash
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then version="${GITHUB_REF_NAME#v}"; else version="${{ inputs.diagnostic_version }}"; fi
           case "$version" in 0.1.0-preview.[0-9]*) ;; *) echo "Unsupported version: $version"; exit 1;; esac
           python -c 'import json,os,datetime; print(json.dumps({"product":"PROVENYXIS","version":os.environ["GITHUB_REF_NAME"][1:],"commit":os.environ["GITHUB_SHA"],"build_id":os.environ["GITHUB_RUN_ID"],"build_timestamp":datetime.datetime.now(datetime.UTC).isoformat()}))' > frontend/build-info.json
       - name: Normalize macOS version and build canonical iconset
@@ -345,7 +358,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          version="${GITHUB_REF_NAME#v}"
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then version="${GITHUB_REF_NAME#v}"; else version="${{ inputs.diagnostic_version }}"; fi
           python scripts/verify_release_assets.py --root artifacts --version "$version" --source-commit "$GITHUB_SHA" --release-id "$GITHUB_REF_NAME" --output "$RUNNER_TEMP/release-asset-verification.json"
       - name: Verify release evidence and authorization
         shell: bash

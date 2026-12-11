@@ -45,3 +45,11 @@ def test_release_assets_rejects_unexpected_and_stale_files(tmp_path: Path):
     failures = verify(tmp_path, "0.1.0-preview.1", "a" * 40, "release-1")
     assert any("unexpected asset" in failure for failure in failures)
     assert any("release identity mismatch" in failure for failure in failures)
+
+
+def test_release_workflow_consumes_generated_windows_supply_chain_files():
+    workflow = (Path(__file__).parents[1] / ".github" / "workflows" / "desktop-release.yml").read_text(encoding="utf-8")
+    assert "release/provenyxis-windows-sbom.json" in workflow
+    assert "release/provenyxis-windows-notices.json" in workflow
+    assert "release/provenyxis-python-sbom.json" not in workflow
+    assert "release/THIRD_PARTY_NOTICES.json" not in workflow
