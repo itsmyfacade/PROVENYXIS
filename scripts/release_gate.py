@@ -129,13 +129,18 @@ def evaluate(args: argparse.Namespace) -> tuple[str, dict[str, str], list[str]]:
             _require_metadata(value, {"source_commit": args.source_commit, "release_id": args.release_id, "artifact_sha256": digest, "artifact_size": size}, label)
             checks[label] = "VERIFIED"
         release_policy = getattr(args, "release_policy", COMMERCIAL_TRUST_POLICY_ID)
+        if release_policy not in {COMMERCIAL_TRUST_POLICY_ID, ZERO_COST_POLICY_ID}:
+            raise ValueError("unknown release policy")
         if release_policy == ZERO_COST_POLICY_ID:
             claim_path = getattr(args, "policy_claim", None)
             native_path = getattr(args, "platform_acceptance_evidence", None) or getattr(args, "windows_evidence", None) or getattr(args, "macos_evidence", None)
             if not claim_path or not native_path:
                 raise ValueError("zero-cost release policy requires a policy claim and platform acceptance evidence")
             native_evidence = _read_json(native_path, "platform acceptance evidence")
-            _verify_evidence(native_path, "platform acceptance evidence", expected, {"acceptance_status": "verified", "operating_system_trust": "not-provided"}, args.platform_evidence_public_key, "platform")
+            native_required = {"acceptance_status": "verified", "operating_system_trust": "not-provided"}
+            if args.platform == "macos":
+                native_required.update({"codesign_valid": True, "signature_type": "adhoc"})
+            _verify_evidence(native_path, "platform acceptance evidence", expected, native_required, args.platform_evidence_public_key, "platform")
             licensing_evidence = _read_json(args.licensing_evidence, "licensing evidence")
             founder_evidence = _read_json(args.founder_evidence, "Founder authorization evidence")
             claim = _read_json(claim_path, "zero-cost policy claim")
@@ -145,12 +150,18 @@ def evaluate(args: argparse.Namespace) -> tuple[str, dict[str, str], list[str]]:
         elif args.platform == "windows":
             _verify_evidence(args.windows_evidence, "Windows signature evidence", expected, {"signature_status": "Valid", "trust_chain": "Trusted", "timestamp_valid": True, "file_digest_algorithm": "SHA256"}, args.platform_evidence_public_key, "platform")
             checks["windows_signature"] = "VERIFIED"
+        if args.platform == "windows" and bool(args.installer_artifact) != bool(args.installer_evidence):
+            raise ValueError("installer artifact and installer evidence must be supplied together")
         if args.platform == "windows" and args.installer_artifact and args.installer_evidence:
             installer_size, installer_digest = _sha256(args.installer_artifact.resolve(strict=True))
             installer_expected = {**expected, "artifact_sha256": installer_digest, "artifact_size": installer_size}
-            _verify_evidence(args.installer_evidence, "Windows installer signature evidence", installer_expected, {"signature_status": "Valid", "trust_chain": "Trusted", "timestamp_valid": True, "file_digest_algorithm": "SHA256"}, args.platform_evidence_public_key, "platform")
-            checks["windows_installer_signature"] = "VERIFIED"
-        if args.platform == "macos":
+            if release_policy == ZERO_COST_POLICY_ID:
+                _verify_evidence(args.installer_evidence, "Windows installer acceptance evidence", installer_expected, {"acceptance_status": "verified", "operating_system_trust": "not-provided", "installer_type": "nsis"}, args.platform_evidence_public_key, "platform")
+                checks["windows_installer_acceptance"] = "VERIFIED"
+            else:
+                _verify_evidence(args.installer_evidence, "Windows installer signature evidence", installer_expected, {"signature_status": "Valid", "trust_chain": "Trusted", "timestamp_valid": True, "file_digest_algorithm": "SHA256"}, args.platform_evidence_public_key, "platform")
+                checks["windows_installer_signature"] = "VERIFIED"
+        if args.platform == "macos" and release_policy == COMMERCIAL_TRUST_POLICY_ID:
             _verify_evidence(args.macos_evidence, "macOS notarization evidence", expected, {"codesign_valid": True, "notarization_status": "Accepted", "stapled_ticket": True, "gatekeeper_status": "accepted"}, args.platform_evidence_public_key, "platform")
             checks["macos_notarization"] = "VERIFIED"
         _verify_evidence(args.licensing_evidence, "licensing evidence", expected, {"clearance_status": "cleared"}, args.licensing_evidence_public_key, "licensing")
