@@ -101,7 +101,12 @@ def main() -> None:
                     raise RuntimeError(f"health check returned HTTP {response.status}")
             hold_seconds = float(os.getenv("PROVENYXIS_SMOKE_HOLD_SECONDS", "0"))
             if hold_seconds > 0:
-                time.sleep(hold_seconds)
+                stop_file = os.getenv("PROVENYXIS_SMOKE_STOP_FILE")
+                deadline = time.monotonic() + hold_seconds
+                while time.monotonic() < deadline:
+                    if stop_file and Path(stop_file).exists():
+                        break
+                    time.sleep(0.1)
             return
         import webview
 

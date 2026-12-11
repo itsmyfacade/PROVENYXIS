@@ -66,23 +66,30 @@ a = Analysis(
     noarchive=False,
 )
 pyz = PYZ(a.pure)
-exe = EXE(
-    pyz,
-    a.scripts,
-    a.binaries,
-    a.datas,
-    name="PROVENYXIS",
-    icon=str(mac_icon if sys.platform == "darwin" and mac_icon.exists() else project / "frontend" / "provenyxis.ico"),
-    version=str(_windows_version_file()) if sys.platform == "win32" else None,
-    debug=False,
-    strip=False,
-    upx=False,
-    console=False,
-)
-
 if sys.platform == "darwin":
-    app = BUNDLE(
+    # A macOS .app is an onedir bundle. Keeping binaries and resources in the
+    # COLLECT tree avoids PyInstaller's unsupported onefile-in-BUNDLE mode.
+    exe = EXE(
+        pyz,
+        a.scripts,
+        name="PROVENYXIS",
+        exclude_binaries=True,
+        icon=str(mac_icon) if mac_icon.exists() else None,
+        debug=False,
+        strip=False,
+        upx=False,
+        console=False,
+    )
+    collected = COLLECT(
         exe,
+        a.binaries,
+        a.datas,
+        strip=False,
+        upx=False,
+        name="PROVENYXIS",
+    )
+    app = BUNDLE(
+        collected,
         name="PROVENYXIS.app",
         icon=str(mac_icon) if mac_icon.exists() else None,
         bundle_identifier="com.itsmyfacade.provenyxis",
@@ -94,4 +101,18 @@ if sys.platform == "darwin":
             "ProvenyxisReleaseVersion": release_version,
             "LSMinimumSystemVersion": "12.0",
         },
+    )
+else:
+    exe = EXE(
+        pyz,
+        a.scripts,
+        a.binaries,
+        a.datas,
+        name="PROVENYXIS",
+        icon=str(project / "frontend" / "provenyxis.ico"),
+        version=str(_windows_version_file()) if sys.platform == "win32" else None,
+        debug=False,
+        strip=False,
+        upx=False,
+        console=False,
     )

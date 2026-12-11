@@ -22,6 +22,8 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
+    env:
+      PROVENYXIS_DIAGNOSTIC_VERSION: ${{ inputs.diagnostic_version }}
     environment:
       name: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_release == true && 'provenyxis-public-release' || 'provenyxis-diagnostic' }}
     steps:
@@ -34,15 +36,16 @@ jobs:
       - name: Validate tag and write build identity
         shell: pwsh
         run: |
-          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { '${{ inputs.diagnostic_version }}' }
-          if ($version -notmatch '^0\.1\.0-preview\.\d+$') { throw "Unsupported PROVENYXIS preview version: $version" }
+          $version = python scripts/resolve_release_version.py --ref-type $env:GITHUB_REF_TYPE --ref-name $env:GITHUB_REF_NAME --diagnostic-version $env:PROVENYXIS_DIAGNOSTIC_VERSION
+          if ($LASTEXITCODE -ne 0) { throw "Could not resolve a validated PROVENYXIS version" }
           $identity = @{ product = 'PROVENYXIS'; version = $version; commit = $env:GITHUB_SHA; build_id = $env:GITHUB_RUN_ID; build_timestamp = (Get-Date).ToUniversalTime().ToString('o') } | ConvertTo-Json
           Set-Content -LiteralPath frontend/build-info.json -Value $identity -Encoding utf8
       - name: Generate release supply-chain records
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force release | Out-Null
-          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { '${{ inputs.diagnostic_version }}' }
+          $version = python scripts/resolve_release_version.py --ref-type $env:GITHUB_REF_TYPE --ref-name $env:GITHUB_REF_NAME --diagnostic-version $env:PROVENYXIS_DIAGNOSTIC_VERSION
+          if ($LASTEXITCODE -ne 0) { throw "Could not resolve a validated PROVENYXIS version" }
           python scripts/generate_python_sbom.py --output release/provenyxis-windows-sbom.json --version $version --source-commit $env:GITHUB_SHA --release-id $env:GITHUB_REF_NAME --artifact-scope "windows-x64 preview executable build environment"
           python scripts/generate_third_party_notices.py --output release/provenyxis-windows-notices.json --version $version --source-commit $env:GITHUB_SHA --release-id $env:GITHUB_REF_NAME --artifact-scope "windows-x64 preview executable build environment"
           python -c "import json; json.load(open('release/provenyxis-windows-sbom.json', encoding='utf-8')); json.load(open('release/provenyxis-windows-notices.json', encoding='utf-8'))"
@@ -94,7 +97,8 @@ jobs:
           if ($pathIscc) { $isccCandidates += $pathIscc.Source }
           $iscc = $isccCandidates | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
           if (-not $iscc) { throw "Supported Inno Setup compiler not found. Checked standard Inno Setup 7 and 6 paths plus PATH for ISCC.exe." }
-          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { '${{ inputs.diagnostic_version }}' }
+          $version = python scripts/resolve_release_version.py --ref-type $env:GITHUB_REF_TYPE --ref-name $env:GITHUB_REF_NAME --diagnostic-version $env:PROVENYXIS_DIAGNOSTIC_VERSION
+          if ($LASTEXITCODE -ne 0) { throw "Could not resolve a validated PROVENYXIS version" }
           & $iscc "/DMyAppVersion=$version" "desktop\PROVENYXIS.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
           $installer = Get-ChildItem "dist\installer\PROVENYXIS-*-windows-x64-setup.exe" | Select-Object -First 1
@@ -128,7 +132,8 @@ jobs:
           if (-not $removed) { throw "Uninstall did not remove the application executable within the acceptance timeout" }
       - shell: pwsh
         run: |
-          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { '${{ inputs.diagnostic_version }}' }
+          $version = python scripts/resolve_release_version.py --ref-type $env:GITHUB_REF_TYPE --ref-name $env:GITHUB_REF_NAME --diagnostic-version $env:PROVENYXIS_DIAGNOSTIC_VERSION
+          if ($LASTEXITCODE -ne 0) { throw "Could not resolve a validated PROVENYXIS version" }
           $portable = "PROVENYXIS-$version-windows-x64-portable.zip"
           Compress-Archive -Path dist/PROVENYXIS.exe -DestinationPath $portable
           Get-FileHash $portable -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $portable" } | Out-File "$portable.sha256" -Encoding ascii
@@ -140,21 +145,6 @@ jobs:
           $installer = Get-ChildItem "dist\installer\PROVENYXIS-*-windows-x64-setup.exe" | Select-Object -First 1
           Copy-Item $installer.FullName ".\$($installer.Name)"
           Get-FileHash $installer.FullName -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $($installer.Name)" } | Out-File ".\$($installer.Name).sha256" -Encoding ascii
-      - uses: actions/upload-artifact@v4
-        if: github.event_name == 'workflow_dispatch' && inputs.publish_release == true
-        with:
-          name: provenyxis-windows-x64
-          retention-days: 1
-          path: |
-            PROVENYXIS-*-windows-x64-portable.zip
-            PROVENYXIS-*-windows-x64-portable.zip.sha256
-            PROVENYXIS-*-windows-x64-setup.exe
-            PROVENYXIS-*-windows-x64-setup.exe.sha256
-            release/provenyxis-windows-sbom.json
-            release/provenyxis-windows-notices.json
-            release/PROVENYXIS-*-windows-x64-inventory.json
-            ${{ runner.temp }}/provenyxis-archive-inventory.txt
-
   macos:
     strategy:
       matrix:
@@ -162,6 +152,8 @@ jobs:
           - runner: macos-15
             arch: arm64
     runs-on: ${{ matrix.runner }}
+    env:
+      PROVENYXIS_DIAGNOSTIC_VERSION: ${{ inputs.diagnostic_version }}
     environment:
       name: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_release == true && 'provenyxis-public-release' || 'provenyxis-diagnostic' }}
     steps:
@@ -174,15 +166,14 @@ jobs:
       - name: Write macOS build identity
         shell: bash
         run: |
-          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then version="${GITHUB_REF_NAME#v}"; else version="${{ inputs.diagnostic_version }}"; fi
-          case "$version" in 0.1.0-preview.[0-9]*) ;; *) echo "Unsupported version: $version"; exit 1;; esac
-          python -c 'import json,os,datetime; print(json.dumps({"product":"PROVENYXIS","version":os.environ["GITHUB_REF_NAME"][1:],"commit":os.environ["GITHUB_SHA"],"build_id":os.environ["GITHUB_RUN_ID"],"build_timestamp":datetime.datetime.now(datetime.UTC).isoformat()}))' > frontend/build-info.json
+          version="$(python scripts/resolve_release_version.py --ref-type "$GITHUB_REF_TYPE" --ref-name "$GITHUB_REF_NAME" --diagnostic-version "$PROVENYXIS_DIAGNOSTIC_VERSION")"
+          PROVENYXIS_VERSION="$version" python -c 'import json,os,datetime; print(json.dumps({"product":"PROVENYXIS","version":os.environ["PROVENYXIS_VERSION"],"commit":os.environ["GITHUB_SHA"],"build_id":os.environ["GITHUB_RUN_ID"],"build_timestamp":datetime.datetime.now(datetime.UTC).isoformat()}))' > frontend/build-info.json
+          echo "PROVENYXIS_VERSION=$version" >> "$GITHUB_ENV"
       - name: Normalize macOS version and build canonical iconset
         shell: bash
         run: |
           set -euo pipefail
-          VERSION="${GITHUB_REF_NAME#v}"
-          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          VERSION="$PROVENYXIS_VERSION"
           mkdir -p frontend/provenyxis.iconset
           sips -z 16 16 frontend/provenyxis-mark-32.png --out frontend/provenyxis.iconset/icon_16x16.png >/dev/null
           sips -z 32 32 frontend/provenyxis-mark-32.png --out frontend/provenyxis.iconset/icon_16x16@2x.png >/dev/null
@@ -312,18 +303,6 @@ jobs:
           trap 'kill "$PID" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do curl --fail --silent http://127.0.0.1:18104/health && exit 0; sleep 0.5; done
           exit 1
-      - uses: actions/upload-artifact@v4
-        if: github.event_name == 'workflow_dispatch' && inputs.publish_release == true
-        with:
-          name: provenyxis-macos-${{ matrix.arch }}
-          retention-days: 1
-          path: |
-            PROVENYXIS-*-macos-${{ matrix.arch }}.zip
-            PROVENYXIS-*-macos-${{ matrix.arch }}.zip.sha256
-            release/provenyxis-macos-sbom.json
-            release/provenyxis-macos-notices.json
-            release/PROVENYXIS-*-macos-${{ matrix.arch }}-inventory.json
-
   release:
     if: >-
       always() &&
@@ -339,6 +318,12 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Refuse publication without secure private artifact transport
+        shell: bash
+        run: |
+          echo "Release publication is disabled until approved private artifact transport is configured."
+          echo "Public Actions artifacts are not accepted as a pre-authorization transport for desktop binaries."
+          exit 1
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
@@ -358,7 +343,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then version="${GITHUB_REF_NAME#v}"; else version="${{ inputs.diagnostic_version }}"; fi
+          version="$(python scripts/resolve_release_version.py --ref-type "$GITHUB_REF_TYPE" --ref-name "$GITHUB_REF_NAME")"
           python scripts/verify_release_assets.py --root artifacts --version "$version" --source-commit "$GITHUB_SHA" --release-id "$GITHUB_REF_NAME" --output "$RUNNER_TEMP/release-asset-verification.json"
       - name: Verify release evidence and authorization
         shell: bash
@@ -369,7 +354,7 @@ jobs:
           PROVENYXIS_FOUNDER_EVIDENCE_PUBLIC_KEY: ${{ secrets.PROVENYXIS_FOUNDER_EVIDENCE_PUBLIC_KEY }}
         run: |
           set -euo pipefail
-          version="${GITHUB_REF_NAME#v}"
+          version="$(python scripts/resolve_release_version.py --ref-type "$GITHUB_REF_TYPE" --ref-name "$GITHUB_REF_NAME")"
           portable_artifact="$(find artifacts -type f -name "PROVENYXIS-${version}-windows-x64-portable.zip" -print -quit)"
           test -n "$portable_artifact"
           test -n "$PROVENYXIS_RELEASE_PUBLIC_KEY"
@@ -416,7 +401,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          version="${GITHUB_REF_NAME#v}"
+          version="$(python scripts/resolve_release_version.py --ref-type "$GITHUB_REF_TYPE" --ref-name "$GITHUB_REF_NAME")"
           tag_sha="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${GITHUB_REF_NAME}" --jq '.object.sha')"
           tag_type="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${GITHUB_REF_NAME}" --jq '.object.type')"
           if [ "$tag_type" = "tag" ]; then
@@ -446,7 +431,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          version="${GITHUB_REF_NAME#v}"
+          version="$(python scripts/resolve_release_version.py --ref-type "$GITHUB_REF_TYPE" --ref-name "$GITHUB_REF_NAME")"
           assets=(
             "artifacts/PROVENYXIS-${version}-windows-x64-portable.zip"
             "artifacts/PROVENYXIS-${version}-windows-x64-portable.zip.sha256"
@@ -466,7 +451,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          version="${GITHUB_REF_NAME#v}"
+          version="$(python scripts/resolve_release_version.py --ref-type "$GITHUB_REF_TYPE" --ref-name "$GITHUB_REF_NAME")"
           metadata="$RUNNER_TEMP/release-metadata.json"
           retrieved="$RUNNER_TEMP/release-retrieved"
           mkdir -p "$retrieved"
@@ -512,7 +497,7 @@ jobs:
           test -n "${PROVENYXIS_PLATFORM_EVIDENCE_PUBLIC_KEY:-}"
           test -n "${PROVENYXIS_LICENSING_EVIDENCE_PUBLIC_KEY:-}"
           test -n "${PROVENYXIS_FOUNDER_EVIDENCE_PUBLIC_KEY:-}"
-          version="${GITHUB_REF_NAME#v}"
+          version="$(python scripts/resolve_release_version.py --ref-type "$GITHUB_REF_TYPE" --ref-name "$GITHUB_REF_NAME")"
           python scripts/verify_release_assets.py --root artifacts --version "$version" --source-commit "$GITHUB_SHA" --release-id "$GITHUB_REF_NAME" --output "$RUNNER_TEMP/release-asset-revalidation.json"
           python scripts/release_gate.py --artifact "artifacts/PROVENYXIS-${version}-windows-x64-portable.zip" --inventory "artifacts/PROVENYXIS-${version}-windows-x64-inventory.json" --sbom artifacts/provenyxis-windows-sbom.json --notices artifacts/provenyxis-windows-notices.json --manifest "artifacts/PROVENYXIS-${version}-windows-x64-update-manifest.json" --trusted-public-key "$RUNNER_TEMP/provenyxis-release-public.key" --platform-evidence-public-key "$RUNNER_TEMP/provenyxis-platform-evidence-public.key" --licensing-evidence-public-key "$RUNNER_TEMP/provenyxis-licensing-evidence-public.key" --founder-evidence-public-key "$RUNNER_TEMP/provenyxis-founder-evidence-public.key" --windows-evidence artifacts/windows-signature-evidence.json --licensing-evidence artifacts/windows-licensing-clearance.json --founder-evidence artifacts/windows-founder-authorization.json --installer-artifact "artifacts/PROVENYXIS-${version}-windows-x64-setup.exe" --installer-evidence artifacts/windows-installer-signature-evidence.json --version "$version" --platform windows --architecture x64 --source-commit "$GITHUB_SHA" --release-id "$GITHUB_REF_NAME"
           python scripts/release_gate.py --artifact "artifacts/PROVENYXIS-${version}-macos-arm64.zip" --inventory "artifacts/PROVENYXIS-${version}-macos-arm64-inventory.json" --sbom artifacts/provenyxis-macos-sbom.json --notices artifacts/provenyxis-macos-notices.json --manifest "artifacts/PROVENYXIS-${version}-macos-arm64-update-manifest.json" --trusted-public-key "$RUNNER_TEMP/provenyxis-release-public.key" --platform-evidence-public-key "$RUNNER_TEMP/provenyxis-platform-evidence-public.key" --licensing-evidence-public-key "$RUNNER_TEMP/provenyxis-licensing-evidence-public.key" --founder-evidence-public-key "$RUNNER_TEMP/provenyxis-founder-evidence-public.key" --macos-evidence artifacts/macos-notarization-evidence.json --licensing-evidence artifacts/macos-licensing-clearance.json --founder-evidence artifacts/macos-founder-authorization.json --version "$version" --platform macos --architecture arm64 --source-commit "$GITHUB_SHA" --release-id "$GITHUB_REF_NAME"

@@ -2,6 +2,12 @@ name: macOS runner diagnostic
 
 on:
   workflow_dispatch:
+    inputs:
+      diagnostic_version:
+        description: "Preview version used for this unsigned diagnostic"
+        required: false
+        default: "0.1.0-preview.0"
+        type: string
   push:
     branches: [main]
 
@@ -12,6 +18,8 @@ jobs:
   runner:
     runs-on: macos-15
     timeout-minutes: 10
+    env:
+      PROVENYXIS_DIAGNOSTIC_VERSION: ${{ inputs.diagnostic_version || '0.1.0-preview.0' }}
     steps:
       - name: Confirm runner execution
         shell: bash
@@ -19,7 +27,7 @@ jobs:
           set -euo pipefail
           sw_vers
           uname -a
-          uname -m
+          test "$(uname -m)" = "arm64"
           python3 --version
           xcode-select -p
       - uses: actions/checkout@v5
@@ -38,7 +46,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -c 'import json,os,datetime; print(json.dumps({"product":"PROVENYXIS","version":"0.1.0-preview.17","commit":os.environ["GITHUB_SHA"],"build_id":os.environ["GITHUB_RUN_ID"],"build_timestamp":datetime.datetime.now(datetime.UTC).isoformat()}))' > frontend/build-info.json
+          set -euo pipefail
+          python scripts/resolve_release_version.py --ref-type branch --ref-name "$GITHUB_REF_NAME" --diagnostic-version "$PROVENYXIS_DIAGNOSTIC_VERSION" >/dev/null
+          PROVENYXIS_VERSION="$PROVENYXIS_DIAGNOSTIC_VERSION" python -c 'import json,os,datetime; print(json.dumps({"product":"PROVENYXIS","version":os.environ["PROVENYXIS_VERSION"],"commit":os.environ["GITHUB_SHA"],"build_id":os.environ["GITHUB_RUN_ID"],"build_timestamp":datetime.datetime.now(datetime.UTC).isoformat()}))' > frontend/build-info.json
       - name: Build canonical macOS iconset
         shell: bash
         run: |
@@ -54,33 +64,25 @@ jobs:
       - name: Build native macOS BUNDLE
         shell: bash
         run: pyinstaller --noconfirm --clean desktop/PROVENYXIS.spec
-      - name: Validate and smoke-test native app
+      - name: Validate native app bundle
         shell: bash
         run: |
           set -euo pipefail
+          test "$(uname -m)" = "arm64"
           test -d dist/PROVENYXIS.app
           plutil -lint dist/PROVENYXIS.app/Contents/Info.plist
-          test "$(plutil -extract CFBundleShortVersionString raw -o - dist/PROVENYXIS.app/Contents/Info.plist)" = "0.1.0"
-          test "$(plutil -extract CFBundleVersion raw -o - dist/PROVENYXIS.app/Contents/Info.plist)" = "0.1.0.17"
-          test "$(plutil -extract ProvenyxisReleaseVersion raw -o - dist/PROVENYXIS.app/Contents/Info.plist)" = "0.1.0-preview.17"
+          test "$(plutil -extract ProvenyxisReleaseVersion raw -o - dist/PROVENYXIS.app/Contents/Info.plist)" = "$PROVENYXIS_DIAGNOSTIC_VERSION"
+          test "$(plutil -extract CFBundleIdentifier raw -o - dist/PROVENYXIS.app/Contents/Info.plist)" = "com.itsmyfacade.provenyxis"
           test -f dist/PROVENYXIS.app/Contents/Resources/provenyxis.icns
+          test -x dist/PROVENYXIS.app/Contents/MacOS/PROVENYXIS
           file dist/PROVENYXIS.app/Contents/MacOS/PROVENYXIS
           otool -hv dist/PROVENYXIS.app/Contents/MacOS/PROVENYXIS
-          export PROVENYXIS_SMOKE_ONLY=1
-          export PROVENYXIS_SMOKE_PORT=18102
-          export PROVENYXIS_SMOKE_HOLD_SECONDS=3
-          export PROVENYXIS_WORKSPACE="$RUNNER_TEMP/provenyxis-workspace"
-          dist/PROVENYXIS.app/Contents/MacOS/PROVENYXIS &
-          PID=$!
-          trap 'kill "$PID" 2>/dev/null || true' EXIT
-          for i in $(seq 1 30); do curl --fail --silent http://127.0.0.1:18102/health && exit 0; sleep 0.5; done
-          exit 1
-      - name: Report diagnostic evidence without exporting binaries
+      - name: Run native functional acceptance without exporting binaries
         shell: bash
         run: |
           set -euo pipefail
-          echo "product=PROVENYXIS"
-          echo "runner_arch=$(uname -m)"
-          echo "bundle=dist/PROVENYXIS.app"
-          plutil -p dist/PROVENYXIS.app/Contents/Info.plist | grep -E 'CFBundleIdentifier|CFBundleShortVersionString|CFBundleVersion|ProvenyxisReleaseVersion'
-          shasum -a 256 dist/PROVENYXIS.app/Contents/MacOS/PROVENYXIS
+          python scripts/native_acceptance.py \
+            --executable dist/PROVENYXIS.app \
+            --workspace "$RUNNER_TEMP/provenyxis-native-workspace" \
+            --sentinel "$RUNNER_TEMP/provenyxis-external-sentinel.txt" \
+            --port 18102
