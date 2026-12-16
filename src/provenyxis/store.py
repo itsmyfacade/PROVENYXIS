@@ -8,7 +8,7 @@ from pathlib import Path
 
 from .models import EvidenceChunk, SourceReference
 
-SCHEMA = """CREATE TABLE IF NOT EXISTS documents (document_id TEXT PRIMARY KEY, filename TEXT NOT NULL, department TEXT NOT NULL, project TEXT NOT NULL, document_type TEXT NOT NULL, active_version_id TEXT, access_policy TEXT NOT NULL); CREATE TABLE IF NOT EXISTS versions (version_id TEXT PRIMARY KEY, document_id TEXT NOT NULL, content_hash TEXT NOT NULL, created_at TEXT NOT NULL, status TEXT NOT NULL, metadata_json TEXT NOT NULL); CREATE TABLE IF NOT EXISTS chunks (chunk_id TEXT PRIMARY KEY, document_id TEXT NOT NULL, version_id TEXT NOT NULL, text TEXT NOT NULL, department TEXT NOT NULL, project TEXT NOT NULL, document_type TEXT NOT NULL, access_policy TEXT NOT NULL, source_json TEXT NOT NULL, content_hash TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1); CREATE TABLE IF NOT EXISTS jobs (job_id TEXT PRIMARY KEY, document_id TEXT NOT NULL, version_id TEXT NOT NULL, status TEXT NOT NULL, error TEXT, attempts INTEGER NOT NULL DEFAULT 0, available_at REAL NOT NULL DEFAULT 0, lease_until REAL, stage TEXT NOT NULL DEFAULT 'queued'); CREATE TABLE IF NOT EXISTS job_payloads (job_id TEXT PRIMARY KEY, filename TEXT NOT NULL, payload BLOB NOT NULL, metadata_json TEXT NOT NULL);"""
+SCHEMA = """CREATE TABLE IF NOT EXISTS documents (document_id TEXT PRIMARY KEY, filename TEXT NOT NULL, department TEXT NOT NULL, project TEXT NOT NULL, document_type TEXT NOT NULL, active_version_id TEXT, access_policy TEXT NOT NULL); CREATE TABLE IF NOT EXISTS versions (version_id TEXT PRIMARY KEY, document_id TEXT NOT NULL, content_hash TEXT NOT NULL, created_at TEXT NOT NULL, status TEXT NOT NULL, metadata_json TEXT NOT NULL); CREATE TABLE IF NOT EXISTS chunks (chunk_id TEXT PRIMARY KEY, document_id TEXT NOT NULL, version_id TEXT NOT NULL, text TEXT NOT NULL, department TEXT NOT NULL, project TEXT NOT NULL, document_type TEXT NOT NULL, access_policy TEXT NOT NULL, source_json TEXT NOT NULL, content_hash TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1); CREATE TABLE IF NOT EXISTS jobs (job_id TEXT PRIMARY KEY, document_id TEXT NOT NULL, version_id TEXT NOT NULL, status TEXT NOT NULL, error TEXT, attempts INTEGER NOT NULL DEFAULT 0, available_at REAL NOT NULL DEFAULT 0, lease_until REAL, stage TEXT NOT NULL DEFAULT 'queued'); CREATE TABLE IF NOT EXISTS job_payloads (job_id TEXT PRIMARY KEY, filename TEXT NOT NULL, payload BLOB NOT NULL, metadata_json TEXT NOT NULL); CREATE TABLE IF NOT EXISTS projects (name TEXT PRIMARY KEY, department TEXT NOT NULL, access_policy TEXT NOT NULL, created_at TEXT NOT NULL);"""
 
 
 class ProvenyxisStore:
@@ -27,6 +27,12 @@ class ProvenyxisStore:
             for column, statement in migrations.items():
                 if column not in columns:
                     db.execute(statement)
+            db.execute(
+                "INSERT OR IGNORE INTO projects (name, department, access_policy, created_at) "
+                "SELECT project, department, access_policy, datetime('now') FROM documents "
+                "WHERE project IS NOT NULL AND trim(project) <> ''"
+            )
+            db.commit()
 
     def connect(self):
         db = sqlite3.connect(self.path)
@@ -58,6 +64,7 @@ class ProvenyxisStore:
                     access_policy,
                 ),
             )
+            db.execute("INSERT OR IGNORE INTO projects (name, department, access_policy, created_at) VALUES (?,?,?,datetime('now'))", (project, department, access_policy))
             db.execute(
                 "INSERT INTO versions VALUES (?,?,?,?,?,?) ON CONFLICT(version_id) DO UPDATE SET content_hash=excluded.content_hash, created_at=excluded.created_at, status=excluded.status, metadata_json=excluded.metadata_json",
                 (
@@ -103,6 +110,7 @@ class ProvenyxisStore:
                     access_policy,
                 ),
             )
+            db.execute("INSERT OR IGNORE INTO projects (name, department, access_policy, created_at) VALUES (?,?,?,datetime('now'))", (project, department, access_policy))
             db.execute(
                 "INSERT INTO versions VALUES (?,?,?,?,?,?) ON CONFLICT(version_id) DO UPDATE SET content_hash=excluded.content_hash, created_at=excluded.created_at, status=excluded.status, metadata_json=excluded.metadata_json",
                 (
@@ -239,14 +247,75 @@ class ProvenyxisStore:
             row = db.execute("SELECT * FROM jobs WHERE job_id=?", (job_id,)).fetchone()
         return dict(row) if row else None
 
-    def list_documents(self):
+    def list_documents(self, access_policy="public"):
         with self.connect() as db:
             return [
                 dict(row)
                 for row in db.execute(
-                    "SELECT * FROM documents ORDER BY document_id"
+                    "SELECT * FROM documents WHERE access_policy=? OR access_policy='public' ORDER BY filename COLLATE NOCASE, document_id",
+                    (access_policy,),
                 ).fetchall()
             ]
+
+    def list_projects(self, access_policy="public"):
+        with self.connect() as db:
+            rows = db.execute(
+                "SELECT p.name, p.department, p.access_policy, p.created_at, COUNT(d.document_id) AS document_count "
+                "FROM projects p LEFT JOIN documents d ON d.project=p.name AND (d.access_policy=? OR d.access_policy='public') "
+                "WHERE p.access_policy=? OR p.access_policy='public' GROUP BY p.name, p.department, p.access_policy, p.created_at "
+                "ORDER BY p.name COLLATE NOCASE",
+                (access_policy, access_policy),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def list_departments(self, access_policy="public"):
+        with self.connect() as db:
+            rows = db.execute(
+                "SELECT DISTINCT department FROM documents WHERE access_policy=? OR access_policy='public' ORDER BY department COLLATE NOCASE",
+                (access_policy,),
+            ).fetchall()
+        return [row["department"] for row in rows if row["department"]]
+
+    def create_project(self, name, department, access_policy="public"):
+        name = str(name).strip()
+        department = str(department).strip()
+        if not name or not department:
+            raise ValueError("project name and department are required")
+        with self.connect() as db:
+            db.execute(
+                "INSERT INTO projects (name, department, access_policy, created_at) VALUES (?,?,?,datetime('now'))",
+                (name, department, access_policy),
+            )
+            db.commit()
+        return next(project for project in self.list_projects(access_policy) if project["name"] == name)
+
+    def rename_project(self, current_name, new_name, access_policy="public"):
+        current_name = str(current_name).strip()
+        new_name = str(new_name).strip()
+        if not current_name or not new_name:
+            raise ValueError("current and new project names are required")
+        with self.connect() as db:
+            row = db.execute("SELECT * FROM projects WHERE name=? AND (access_policy=? OR access_policy='public')", (current_name, access_policy)).fetchone()
+            if not row:
+                raise ValueError("project not found")
+            db.execute("UPDATE projects SET name=? WHERE name=?", (new_name, current_name))
+            db.execute("UPDATE documents SET project=? WHERE project=?", (new_name, current_name))
+            db.execute("UPDATE chunks SET project=? WHERE project=?", (new_name, current_name))
+            db.commit()
+        return next(project for project in self.list_projects(access_policy) if project["name"] == new_name)
+
+    def reclassify_document(self, document_id, project, department, access_policy="public"):
+        project = str(project).strip()
+        department = str(department).strip()
+        with self.connect() as db:
+            row = db.execute("SELECT * FROM documents WHERE document_id=? AND (access_policy=? OR access_policy='public')", (document_id, access_policy)).fetchone()
+            if not row:
+                raise ValueError("document not found")
+            db.execute("UPDATE documents SET project=?, department=? WHERE document_id=?", (project, department, document_id))
+            db.execute("UPDATE chunks SET project=?, department=? WHERE document_id=?", (project, department, document_id))
+            db.execute("INSERT OR IGNORE INTO projects (name, department, access_policy, created_at) VALUES (?,?,?,datetime('now'))", (project, department, row["access_policy"]))
+            db.commit()
+        return self.get_document(document_id)
 
     def get_document(self, document_id):
         with self.connect() as db:
@@ -259,8 +328,10 @@ class ProvenyxisStore:
                 "SELECT * FROM versions WHERE document_id=? ORDER BY created_at DESC",
                 (document_id,),
             ).fetchall()
+        document = self.get_document(document_id)
+        active_id = document.get("active_version_id") if document else None
         return [
-            {**dict(row), "metadata": json.loads(row["metadata_json"] or "{}")}
+            {**dict(row), "active": row["version_id"] == active_id, "metadata": json.loads(row["metadata_json"] or "{}")}
             for row in rows
         ]
 

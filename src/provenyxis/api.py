@@ -83,6 +83,20 @@ class LegalAnalysisRequest(BaseModel):
     access_policy: str = "public"
 
 
+class ProjectRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    department: str = Field(min_length=1, max_length=100)
+
+
+class ProjectRenameRequest(BaseModel):
+    new_name: str = Field(min_length=1, max_length=200)
+
+
+class DocumentClassificationRequest(BaseModel):
+    project: str = Field(min_length=1, max_length=200)
+    department: str = Field(min_length=1, max_length=100)
+
+
 @app.get("/health")
 def health():
     return {"status": "ok", "service": "provenyxis"}
@@ -132,8 +146,10 @@ def update_check():
 async def upload_document(request: Request):
     payload = await request.body()
     filename = request.headers.get("x-filename", "upload.txt")
-    department = request.headers.get("x-department", "finance")
-    project = request.headers.get("x-project", "demo")
+    department = request.headers.get("x-department", "").strip()
+    project = request.headers.get("x-project", "").strip()
+    if not department or not project:
+        raise HTTPException(400, "choose a project and department before importing")
     document_type = request.headers.get("x-document-type", "report")
     policy = access_policy(request, request.headers.get("x-access-policy", "public"))
     if len(payload) > 10_000_000:
@@ -159,12 +175,16 @@ async def enqueue_document(request: Request):
         raise HTTPException(413, "file too large")
     filename = request.headers.get("x-filename", "upload.txt")
     policy = access_policy(request, request.headers.get("x-access-policy", "public"))
+    department = request.headers.get("x-department", "").strip()
+    project = request.headers.get("x-project", "").strip()
+    if not department or not project:
+        raise HTTPException(400, "choose a project and department before importing")
     return enqueue_bytes(
         store,
         filename,
         payload,
-        request.headers.get("x-department", "finance"),
-        request.headers.get("x-project", "demo"),
+        department,
+        project,
         request.headers.get("x-document-type", "report"),
         policy,
     )
@@ -237,17 +257,45 @@ def brand_mark():
 
 @app.get("/v1/documents")
 def documents(request: Request):
-    access_policy(request)
-    return {"documents": store.list_documents()}
+    policy = access_policy(request)
+    return {"documents": store.list_documents(policy)}
+
+
+@app.get("/v1/projects")
+def projects(request: Request):
+    policy = access_policy(request)
+    return {"projects": store.list_projects(policy), "departments": store.list_departments(policy)}
+
+
+@app.post("/v1/projects")
+def create_project(payload: ProjectRequest, request: Request):
+    policy = access_policy(request, "restricted") if payload.department == "restricted" else access_policy(request)
+    try:
+        return store.create_project(payload.name, payload.department, policy)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(409, "project already exists") from exc
+
+
+@app.patch("/v1/projects/{project_name}")
+def rename_project(project_name: str, payload: ProjectRenameRequest, request: Request):
+    policy = access_policy(request)
+    try:
+        return store.rename_project(project_name, payload.new_name, policy)
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(409, "project name already exists") from exc
 
 
 @app.get("/v1/overview")
 def overview(request: Request):
     """Return operational workspace data, kept separate from research metrics."""
-    access_policy(request)
-    records = store.list_documents()
+    policy = access_policy(request)
+    records = store.list_documents(policy)
     versions = sum(len(store.list_versions(document["document_id"])) for document in records)
-    chunks = store.active_chunks(access_policy="public")
+    chunks = store.active_chunks(access_policy=policy)
     jobs = store.list_jobs()
     type_distribution: dict[str, int] = {}
     for document in records:
@@ -300,6 +348,15 @@ def document_extraction(document_id: str, request: Request):
     return {"document_id": document_id, "chunks": store.document_chunks(document_id, policy)}
 
 
+@app.patch("/v1/documents/{document_id}/classification")
+def classify_document(document_id: str, payload: DocumentClassificationRequest, request: Request):
+    policy = access_policy(request)
+    try:
+        return store.reclassify_document(document_id, payload.project, payload.department, policy)
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
 @app.get("/v1/jobs")
 def jobs(request: Request):
     access_policy(request)
@@ -323,7 +380,23 @@ def benchmarks(request: Request):
         if strategies:
             summary = {name: {key: value for key, value in detail.items() if key in {"attempted", "completed", "failed", "blocked", "metrics"}} for name, detail in strategies.items()}
         artifacts.append({"name": path.name, "status": payload.get("status", "unknown"), "dataset": payload.get("dataset"), "cases": payload.get("cases", payload.get("cases_selected")), "elapsed_seconds": payload.get("elapsed_seconds"), "summary": summary, "path": path.name})
-    return {"artifacts": artifacts}
+    return {"artifacts": artifacts, "mode": "artifact-viewer", "read_only": True, "message": "Only persisted evaluation artifacts are shown. Current-workspace evaluation is not started from this screen."}
+
+
+@app.get("/v1/retrieval-capabilities")
+def retrieval_capabilities(request: Request):
+    access_policy(request)
+    semantic_configured = bool(os.getenv("PROVENYXIS_SEMANTIC_MODEL"))
+    reranker_configured = bool(os.getenv("PROVENYXIS_RERANKER_MODEL"))
+    return {
+        "modes": {
+            "bm25": {"available": True, "description": "Lexical term matching using BM25."},
+            "dense": {"available": True, "description": "Deterministic local vector similarity."},
+            "hybrid": {"available": True, "description": "BM25 plus dense ranking with reciprocal-rank fusion."},
+            "semantic": {"available": semantic_configured, "description": "Model-backed semantic retrieval; configure a local model to enable it."},
+            "rerank": {"available": reranker_configured, "description": "Cross-encoder reranking; configure a local model to enable it."},
+        }
+    }
 
 
 @app.get("/v1/jobs/{job_id}")
