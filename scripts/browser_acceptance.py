@@ -27,18 +27,25 @@ def main() -> None:
         page.get_by_role("button", name="Document library").click()
         assert page.locator("#documents").count() == 1
         page.get_by_role("button", name="Document details").click()
+        if page.locator("#detail-doc option").count() > 1:
+            page.locator("#detail-doc").select_option(index=1)
         page.get_by_role("button", name="Load details").click()
         page.wait_for_function("document.querySelector('#detail-result').textContent.includes('Versions')")
         page.get_by_role("button", name="Extraction inspector").click()
+        if page.locator("#extract-doc option").count() > 1:
+            page.locator("#extract-doc").select_option(index=1)
         page.get_by_role("button", name="Inspect extracted evidence").click()
         page.wait_for_function("document.querySelector('#extraction-result').textContent.length > 0")
         page.get_by_role("button", name="Version history").click()
+        if page.locator("#version-doc option").count() > 1:
+            page.locator("#version-doc").select_option(index=1)
         page.get_by_role("button", name="Load versions").click()
         page.wait_for_function("document.querySelector('#versions-result').textContent.length > 0")
         page.get_by_role("button", name="Processing monitor").click()
         page.get_by_role("button", name="Refresh jobs").click()
         page.wait_for_function("document.querySelector('#jobs-result').textContent.length > 0")
         page.get_by_role("button", name="Retrieval lab").click()
+        page.locator("#query").fill("budget variance forecast")
         page.get_by_role("button", name="Retrieve evidence").click()
         page.wait_for_function("document.querySelector('#search-status').textContent.includes('result')")
         assert "result" in page.locator("#search-status").inner_text()
@@ -46,6 +53,10 @@ def main() -> None:
         assert page.locator("#details.active").count() == 1
         assert "Versions" in page.locator("#detail-result").inner_text()
         page.get_by_role("button", name="Finance").click()
+        if page.locator("#finance-project option").count() > 1:
+            page.locator("#finance-project").select_option(index=1)
+        if page.locator("#finance-department option").count() > 1:
+            page.locator("#finance-department").select_option(index=1)
         page.get_by_role("button", name="Calculate variance").click()
         page.wait_for_function("document.querySelector('#finance-result').textContent.length > 0")
         finance_text = page.locator("#finance-result").inner_text()
@@ -54,6 +65,13 @@ def main() -> None:
         assert "Actual:" in finance_text, finance_text
         assert "Sources:" in finance_text, finance_text
         page.get_by_role("button", name="Legal").click()
+        if page.locator("#legal-document option").count() > 1:
+            page.locator("#legal-document").select_option(index=1)
+            page.wait_for_timeout(250)
+        if page.locator("#legal-previous option").count() > 1:
+            page.locator("#legal-previous").select_option(index=1)
+        if page.locator("#legal-current option").count() > 2:
+            page.locator("#legal-current").select_option(index=2)
         page.get_by_role("button", name="Compare versions").click()
         page.wait_for_function("document.querySelector('#legal-result').textContent.length > 0")
         legal_text = page.locator("#legal-result").inner_text()

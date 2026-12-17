@@ -58,6 +58,8 @@ def finance_analysis(store: ProvenyxisStore, project: str | None = None, departm
     for fact in facts:
         by_field.setdefault(fact["field"], []).append(fact)
     result: dict[str, Any] = {"project": project, "department": department, "facts": by_field, "invoices": invoices, "warnings": [], "requires_human_review": False}
+    if not facts and not invoices:
+        result["warnings"].append("no budget, actual, forecast, or invoice facts were found in authorized evidence")
     for field, values in by_field.items():
         if len({value["value"] for value in values}) > 1:
             result["warnings"].append(f"conflicting {field} values")
@@ -84,14 +86,16 @@ def legal_analysis(store: ProvenyxisStore, document_id: str, previous_version_id
         raise ValueError("at least two document versions are required")
     previous = store.version_chunks(document_id, previous_version_id, access_policy)
     current = store.version_chunks(document_id, current_version_id, access_policy)
-    previous_lines = [line.strip() for chunk in previous for line in chunk["text"].splitlines() if line.strip()]
-    current_lines = [line.strip() for chunk in current for line in chunk["text"].splitlines() if line.strip()]
-    matcher = SequenceMatcher(a=previous_lines, b=current_lines, autojunk=False)
+    if not previous or not current:
+        raise ValueError("the selected versions are not both available in the authorized scope")
+    previous_lines = [(line.strip(), chunk) for chunk in previous for line in chunk["text"].splitlines() if line.strip()]
+    current_lines = [(line.strip(), chunk) for chunk in current for line in chunk["text"].splitlines() if line.strip()]
+    matcher = SequenceMatcher(a=[line for line, _ in previous_lines], b=[line for line, _ in current_lines], autojunk=False)
     added: list[dict[str, Any]] = []
     removed: list[dict[str, Any]] = []
     for tag, i1, i2, j1, j2 in matcher.get_opcodes():
         if tag in {"replace", "delete"}:
-            removed.extend({"text": line, "version_id": previous_version_id} for line in previous_lines[i1:i2])
+            removed.extend({"text": line, "version_id": previous_version_id, **_source(item)} for line, item in previous_lines[i1:i2])
         if tag in {"replace", "insert"}:
-            added.extend({"text": line, "version_id": current_version_id} for line in current_lines[j1:j2])
+            added.extend({"text": line, "version_id": current_version_id, **_source(item)} for line, item in current_lines[j1:j2])
     return {"document_id": document_id, "previous_version_id": previous_version_id, "current_version_id": current_version_id, "added": added, "removed": removed, "changed": bool(added or removed), "interpretation": "deterministic extracted-text comparison only; legal review required", "source_references": [{"version_id": item["version_id"], "document_id": document_id, "chunk_id": item["chunk_id"], "source": item["source"]} for item in previous + current], "requires_human_review": True}
