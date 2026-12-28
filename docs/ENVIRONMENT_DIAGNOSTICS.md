@@ -28,9 +28,15 @@ PROVENYXIS now discovers the standard Windows installation or accepts
 
 The isolated runtime loaded `sentence-transformers/all-MiniLM-L6-v2`, produced
 384-dimensional normalized embeddings, and completed a paraphrase similarity check.
-With `HF_HOME` pointed at the PROVENYXIS `.model-cache`, it also loaded
+With `HF_HOME` pointed at the PROVENYXIS `.local\models\hf-cache`, it also loaded
 `cross-encoder/ms-marco-MiniLM-L6-v2` and returned higher scores for relevant
 than unrelated passages. The cache location must be configured explicitly.
+
+Development-only diagnostics, model assets, acceptance evidence, disposable
+workspaces, private release staging, logs, and migration manifests are kept
+under the ignored repository-local `.local` directory. Installed applications
+must continue to use their explicit user-data workspace configuration rather
+than writing into the installation directory.
 
 ## Docker
 

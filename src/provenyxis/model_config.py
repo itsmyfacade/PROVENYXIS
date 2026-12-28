@@ -5,17 +5,20 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+from provenyxis.dev_paths import model_cache_root as canonical_model_cache_root
 
 
 def model_cache_root() -> Path:
     configured = os.getenv("PROVENYXIS_MODEL_CACHE")
     if configured:
-        return Path(configured).expanduser().resolve()
+        return canonical_model_cache_root()
     hf_home = os.getenv("HF_HOME")
     if hf_home:
-        return Path(hf_home).expanduser().resolve()
-    project_cache = ROOT / ".model-cache"
+        candidate = Path(hf_home).expanduser().resolve()
+        if (Path(__file__).resolve().parents[2] / ".local") not in candidate.parents:
+            raise RuntimeError("HF_HOME must be inside the canonical .local directory")
+        return candidate
+    project_cache = canonical_model_cache_root()
     if project_cache.exists():
         return project_cache
     local_app_data = os.getenv("LOCALAPPDATA")
@@ -34,6 +37,12 @@ def model_cache_folder() -> str:
 
 def local_model_path(model_id: str) -> Path | None:
     """Resolve an already-cached snapshot without contacting Hugging Face."""
+    direct_root = canonical_model_cache_root().parent
+    direct_candidates = sorted(direct_root.glob(f"{model_id.replace('/', '-')}-*"))
+    direct_candidates.insert(0, direct_root / model_id.replace("/", "-"))
+    for direct in direct_candidates:
+        if direct.is_dir() and (direct / "config.json").exists():
+            return direct
     model_root = model_cache_root() / "hub" / f"models--{model_id.replace('/', '--')}"
     snapshots = model_root / "snapshots"
     ref = model_root / "refs" / "main"

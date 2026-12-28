@@ -1,14 +1,27 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 import time
 from collections.abc import Iterable
+from contextlib import contextmanager
 from pathlib import Path
 
 from .models import EvidenceChunk, SourceReference
 
-SCHEMA = """CREATE TABLE IF NOT EXISTS documents (document_id TEXT PRIMARY KEY, filename TEXT NOT NULL, department TEXT NOT NULL, project TEXT NOT NULL, document_type TEXT NOT NULL, active_version_id TEXT, access_policy TEXT NOT NULL); CREATE TABLE IF NOT EXISTS versions (version_id TEXT PRIMARY KEY, document_id TEXT NOT NULL, content_hash TEXT NOT NULL, created_at TEXT NOT NULL, status TEXT NOT NULL, metadata_json TEXT NOT NULL); CREATE TABLE IF NOT EXISTS chunks (chunk_id TEXT PRIMARY KEY, document_id TEXT NOT NULL, version_id TEXT NOT NULL, text TEXT NOT NULL, department TEXT NOT NULL, project TEXT NOT NULL, document_type TEXT NOT NULL, access_policy TEXT NOT NULL, source_json TEXT NOT NULL, content_hash TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1); CREATE TABLE IF NOT EXISTS jobs (job_id TEXT PRIMARY KEY, document_id TEXT NOT NULL, version_id TEXT NOT NULL, status TEXT NOT NULL, error TEXT, attempts INTEGER NOT NULL DEFAULT 0, available_at REAL NOT NULL DEFAULT 0, lease_until REAL, stage TEXT NOT NULL DEFAULT 'queued'); CREATE TABLE IF NOT EXISTS job_payloads (job_id TEXT PRIMARY KEY, filename TEXT NOT NULL, payload BLOB NOT NULL, metadata_json TEXT NOT NULL); CREATE TABLE IF NOT EXISTS projects (name TEXT PRIMARY KEY, department TEXT NOT NULL, access_policy TEXT NOT NULL, created_at TEXT NOT NULL);"""
+SCHEMA = """CREATE TABLE IF NOT EXISTS documents (document_id TEXT PRIMARY KEY, filename TEXT NOT NULL, department TEXT NOT NULL, project TEXT NOT NULL, document_type TEXT NOT NULL, active_version_id TEXT, access_policy TEXT NOT NULL); CREATE TABLE IF NOT EXISTS versions (version_id TEXT PRIMARY KEY, document_id TEXT NOT NULL, content_hash TEXT NOT NULL, created_at TEXT NOT NULL, status TEXT NOT NULL, metadata_json TEXT NOT NULL); CREATE TABLE IF NOT EXISTS chunks (chunk_id TEXT PRIMARY KEY, document_id TEXT NOT NULL, version_id TEXT NOT NULL, text TEXT NOT NULL, department TEXT NOT NULL, project TEXT NOT NULL, document_type TEXT NOT NULL, access_policy TEXT NOT NULL, source_json TEXT NOT NULL, content_hash TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1); CREATE TABLE IF NOT EXISTS jobs (job_id TEXT PRIMARY KEY, document_id TEXT NOT NULL, version_id TEXT NOT NULL, status TEXT NOT NULL, error TEXT, attempts INTEGER NOT NULL DEFAULT 0, available_at REAL NOT NULL DEFAULT 0, lease_until REAL, stage TEXT NOT NULL DEFAULT 'queued', submitted_at TEXT, started_at TEXT, completed_at TEXT, extraction_method TEXT, extraction_metadata_json TEXT); CREATE TABLE IF NOT EXISTS job_payloads (job_id TEXT PRIMARY KEY, filename TEXT NOT NULL, payload BLOB NOT NULL, metadata_json TEXT NOT NULL); CREATE TABLE IF NOT EXISTS source_files (document_id TEXT PRIMARY KEY, filename TEXT NOT NULL, content_hash TEXT NOT NULL, payload BLOB NOT NULL); CREATE TABLE IF NOT EXISTS projects (name TEXT PRIMARY KEY, department TEXT NOT NULL, access_policy TEXT NOT NULL, created_at TEXT NOT NULL); CREATE TABLE IF NOT EXISTS departments (department_id TEXT PRIMARY KEY, name TEXT UNIQUE NOT NULL, access_policy TEXT NOT NULL, archived INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL);"""
+
+DEFAULT_DEPARTMENTS = (
+    "General", "Executive & Leadership", "Finance & Accounting", "Legal & Compliance",
+    "Human Resources", "Operations", "Information Technology", "Engineering",
+    "Research & Development", "Sales", "Marketing", "Customer Support",
+    "Security & Risk", "Quality Assurance", "Procurement", "Administration",
+)
+
+
+def _department_id(name: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "general"
 
 
 class ProvenyxisStore:
@@ -23,6 +36,11 @@ class ProvenyxisStore:
                 "available_at": "ALTER TABLE jobs ADD COLUMN available_at REAL NOT NULL DEFAULT 0",
                 "lease_until": "ALTER TABLE jobs ADD COLUMN lease_until REAL",
                 "stage": "ALTER TABLE jobs ADD COLUMN stage TEXT NOT NULL DEFAULT 'queued'",
+                "submitted_at": "ALTER TABLE jobs ADD COLUMN submitted_at TEXT",
+                "started_at": "ALTER TABLE jobs ADD COLUMN started_at TEXT",
+                "completed_at": "ALTER TABLE jobs ADD COLUMN completed_at TEXT",
+                "extraction_method": "ALTER TABLE jobs ADD COLUMN extraction_method TEXT",
+                "extraction_metadata_json": "ALTER TABLE jobs ADD COLUMN extraction_metadata_json TEXT",
             }
             for column, statement in migrations.items():
                 if column not in columns:
@@ -32,12 +50,19 @@ class ProvenyxisStore:
                 "SELECT project, department, access_policy, datetime('now') FROM documents "
                 "WHERE project IS NOT NULL AND trim(project) <> ''"
             )
+            for name in DEFAULT_DEPARTMENTS:
+                db.execute("INSERT OR IGNORE INTO departments (department_id, name, access_policy, created_at) VALUES (?,?,?,datetime('now'))", (_department_id(name), name, "public"))
+            db.execute("INSERT OR IGNORE INTO departments (department_id, name, access_policy, created_at) SELECT 'legacy-' || lower(replace(department, ' ', '-')), department, 'public', datetime('now') FROM documents WHERE trim(department) <> ''")
             db.commit()
 
+    @contextmanager
     def connect(self):
         db = sqlite3.connect(self.path)
         db.row_factory = sqlite3.Row
-        return db
+        try:
+            yield db
+        finally:
+            db.close()
 
     def upsert_document(
         self,
@@ -163,20 +188,40 @@ class ProvenyxisStore:
                 )
             db.commit()
 
-    def set_job(self, job_id, document_id, version_id, status, error=None):
+    def save_source(self, document_id, filename, content_hash, payload):
         with self.connect() as db:
-            existing = db.execute("SELECT attempts FROM jobs WHERE job_id=?", (job_id,)).fetchone()
             db.execute(
-                "INSERT OR REPLACE INTO jobs (job_id,document_id,version_id,status,error,attempts,available_at,lease_until,stage) VALUES (?,?,?,?,?,?,?,?,?)",
-                (job_id, document_id, version_id, status, error, existing["attempts"] if existing else 0, 0, None, status),
+                "INSERT OR REPLACE INTO source_files (document_id, filename, content_hash, payload) VALUES (?,?,?,?)",
+                (document_id, filename, content_hash, payload),
             )
             db.commit()
 
+    def get_source(self, document_id):
+        with self.connect() as db:
+            row = db.execute("SELECT document_id, filename, content_hash, payload FROM source_files WHERE document_id=?", (document_id,)).fetchone()
+        return dict(row) if row else None
+
+    def set_job(self, job_id, document_id, version_id, status, error=None):
+        now = __import__("datetime").datetime.now(__import__("datetime").UTC).isoformat()
+        with self.connect() as db:
+            existing = db.execute("SELECT * FROM jobs WHERE job_id=?", (job_id,)).fetchone()
+            db.execute(
+                "INSERT OR REPLACE INTO jobs (job_id,document_id,version_id,status,error,attempts,available_at,lease_until,stage,submitted_at,started_at,completed_at,extraction_method,extraction_metadata_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (job_id, document_id, version_id, status, error, existing["attempts"] if existing else 0, 0, None, status, existing["submitted_at"] if existing else now, existing["started_at"] if existing else now, now if status in {"ready", "failed"} else None, existing["extraction_method"] if existing else None, existing["extraction_metadata_json"] if existing else None),
+            )
+            db.commit()
+
+    def set_job_extraction(self, job_id, method, metadata):
+        with self.connect() as db:
+            db.execute("UPDATE jobs SET extraction_method=?, extraction_metadata_json=? WHERE job_id=?", (method, json.dumps(metadata or {}, sort_keys=True), job_id))
+            db.commit()
+
     def queue_job(self, job_id, document_id, version_id, stage="queued"):
+        now = __import__("datetime").datetime.now(__import__("datetime").UTC).isoformat()
         with self.connect() as db:
             db.execute(
-                "INSERT OR REPLACE INTO jobs (job_id,document_id,version_id,status,error,attempts,available_at,lease_until,stage) VALUES (?,?,?,?,?,?,?,?,?)",
-                (job_id, document_id, version_id, "queued", None, 0, time.time(), None, stage),
+                "INSERT OR REPLACE INTO jobs (job_id,document_id,version_id,status,error,attempts,available_at,lease_until,stage,submitted_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (job_id, document_id, version_id, "queued", None, 0, time.time(), None, stage, now),
             )
             db.commit()
 
@@ -215,7 +260,7 @@ class ProvenyxisStore:
                 db.commit()
                 return None
             updated = db.execute(
-                "UPDATE jobs SET status='processing', attempts=attempts+1, lease_until=?, error=NULL WHERE job_id=? AND status IN ('queued','retry')",
+                "UPDATE jobs SET status='processing', attempts=attempts+1, lease_until=?, error=NULL, started_at=COALESCE(started_at, datetime('now')) WHERE job_id=? AND status IN ('queued','retry')",
                 (now + lease_seconds, row["job_id"]),
             ).rowcount
             db.commit()
@@ -224,7 +269,7 @@ class ProvenyxisStore:
     def complete_job(self, job_id, stage="completed"):
         with self.connect() as db:
             db.execute(
-                "UPDATE jobs SET status='completed', stage=?, lease_until=NULL, error=NULL WHERE job_id=?",
+                "UPDATE jobs SET status='completed', stage=?, lease_until=NULL, error=NULL, completed_at=datetime('now') WHERE job_id=?",
                 (stage, job_id),
             )
             db.commit()
@@ -236,8 +281,8 @@ class ProvenyxisStore:
                 return False
             terminal = row["attempts"] >= max_attempts
             db.execute(
-                "UPDATE jobs SET status=?, stage=?, error=?, available_at=?, lease_until=NULL WHERE job_id=?",
-                ("failed" if terminal else "retry", "failed", error, time.time() + retry_delay, job_id),
+                "UPDATE jobs SET status=?, stage=?, error=?, available_at=?, lease_until=NULL, completed_at=CASE WHEN ?='failed' THEN datetime('now') ELSE completed_at END WHERE job_id=?",
+                ("failed" if terminal else "retry", "failed", error, time.time() + retry_delay, "failed" if terminal else "retry", job_id),
             )
             db.commit()
         return not terminal
@@ -271,10 +316,83 @@ class ProvenyxisStore:
     def list_departments(self, access_policy="public"):
         with self.connect() as db:
             rows = db.execute(
-                "SELECT DISTINCT department FROM documents WHERE access_policy=? OR access_policy='public' ORDER BY department COLLATE NOCASE",
-                (access_policy,),
+                "SELECT name AS department FROM departments WHERE archived=0 AND (access_policy=? OR access_policy='public') UNION SELECT DISTINCT department FROM documents WHERE access_policy=? OR access_policy='public' ORDER BY department COLLATE NOCASE",
+                (access_policy, access_policy),
             ).fetchall()
         return [row["department"] for row in rows if row["department"]]
+
+    def list_department_details(self, access_policy="public"):
+        with self.connect() as db:
+            rows = db.execute(
+                "SELECT d.name, d.archived, COUNT(DISTINCT x.document_id) AS document_count "
+                "FROM departments d LEFT JOIN documents x ON x.department=d.name "
+                "WHERE (d.access_policy=? OR d.access_policy='public') AND d.archived=0 "
+                "GROUP BY d.name, d.archived ORDER BY d.name COLLATE NOCASE",
+                (access_policy,),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def create_department(self, name, access_policy="public"):
+        name = str(name).strip()
+        if not name:
+            raise ValueError("department name is required")
+        with self.connect() as db:
+            try:
+                db.execute("INSERT INTO departments (department_id, name, access_policy, created_at) VALUES (?,?,?,datetime('now'))", (_department_id(name), name, access_policy))
+            except sqlite3.IntegrityError as exc:
+                raise ValueError("department already exists") from exc
+            db.commit()
+        return name
+
+    def rename_department(self, current_name, new_name, access_policy="public"):
+        current_name, new_name = str(current_name).strip(), str(new_name).strip()
+        if not current_name or not new_name:
+            raise ValueError("current and new department names are required")
+        with self.connect() as db:
+            row = db.execute("SELECT name FROM departments WHERE name=? AND (access_policy=? OR access_policy='public')", (current_name, access_policy)).fetchone()
+            if not row:
+                raise ValueError("department not found")
+            try:
+                db.execute("UPDATE departments SET name=? WHERE name=?", (new_name, current_name))
+                db.execute("UPDATE projects SET department=? WHERE department=?", (new_name, current_name))
+                db.execute("UPDATE documents SET department=? WHERE department=?", (new_name, current_name))
+                db.execute("UPDATE chunks SET department=? WHERE department=?", (new_name, current_name))
+            except sqlite3.IntegrityError as exc:
+                raise ValueError("department already exists") from exc
+            db.commit()
+        return new_name
+
+    def archive_department(self, name, access_policy="public"):
+        name = str(name).strip()
+        with self.connect() as db:
+            row = db.execute("SELECT name FROM departments WHERE name=? AND (access_policy=? OR access_policy='public')", (name, access_policy)).fetchone()
+            if not row:
+                raise ValueError("department not found")
+            used = db.execute("SELECT 1 FROM documents WHERE department=? UNION SELECT 1 FROM projects WHERE department=? LIMIT 1", (name, name)).fetchone()
+            if used:
+                raise ValueError("department is still used by projects or documents")
+            db.execute("UPDATE departments SET archived=1 WHERE name=?", (name,))
+            db.commit()
+        return name
+
+    def reassign_department(self, source_name, target_name, access_policy="public"):
+        source_name, target_name = str(source_name).strip(), str(target_name).strip()
+        if not source_name or not target_name or source_name == target_name:
+            raise ValueError("choose different source and destination departments")
+        with self.connect() as db:
+            allowed = db.execute(
+                "SELECT name FROM departments WHERE name IN (?,?) AND archived=0 "
+                "AND (access_policy=? OR access_policy='public')",
+                (source_name, target_name, access_policy),
+            ).fetchall()
+            if len(allowed) != 2:
+                raise ValueError("both departments must be active and authorized")
+            count = db.execute("SELECT COUNT(*) FROM documents WHERE department=?", (source_name,)).fetchone()[0]
+            db.execute("UPDATE documents SET department=? WHERE department=?", (target_name, source_name))
+            db.execute("UPDATE chunks SET department=? WHERE department=?", (target_name, source_name))
+            db.execute("UPDATE projects SET department=? WHERE department=?", (target_name, source_name))
+            db.commit()
+        return {"from": source_name, "to": target_name, "documents": count}
 
     def create_project(self, name, department, access_policy="public"):
         name = str(name).strip()
@@ -338,7 +456,9 @@ class ProvenyxisStore:
     def list_jobs(self, limit=100):
         with self.connect() as db:
             rows = db.execute(
-                "SELECT * FROM jobs ORDER BY rowid DESC LIMIT ?", (limit,)
+                "SELECT jobs.*, documents.filename AS document_name, documents.document_type "
+                "FROM jobs LEFT JOIN documents ON documents.document_id=jobs.document_id "
+                "ORDER BY jobs.rowid DESC LIMIT ?", (limit,)
             ).fetchall()
         return [dict(row) for row in rows]
 

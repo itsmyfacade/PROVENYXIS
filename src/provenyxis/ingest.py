@@ -42,6 +42,7 @@ def _process_payload(store, job_id, document_id, version_id, filename, payload, 
     store.set_job_stage(job_id, "activating")
     store.activate_version(document_id, version_id)
     store.set_job_stage(job_id, "indexed")
+    store.set_job_extraction(job_id, method, extraction_metadata)
     return content_hash, method, extraction_metadata, len(chunks)
 
 
@@ -65,6 +66,7 @@ def ingest_bytes(
             store, job_id, document_id, version_id, filename, payload,
             {"department": department, "project": project, "document_type": document_type, "access_policy": access_policy},
         )
+        store.save_source(document_id, filename, content_hash, payload)
         store.set_job(job_id, document_id, version_id, "ready")
         return {
             "job_id": job_id,

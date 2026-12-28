@@ -7,8 +7,6 @@ from pathlib import Path
 from PyInstaller.utils.hooks import collect_data_files
 
 project = Path(SPECPATH).parent
-datas = [(str(project / "frontend"), "frontend")]
-datas += collect_data_files("webview")
 
 
 def _build_identity() -> dict[str, str]:
@@ -24,6 +22,35 @@ def _build_identity() -> dict[str, str]:
 
 identity = _build_identity()
 release_version = os.environ.get("PROVENYXIS_VERSION") or identity.get("version", "0.1.0-preview.0")
+build_commit = os.environ.get("RENDER_GIT_COMMIT") or os.environ.get("PROVENYXIS_COMMIT") or identity.get("commit", "unknown")
+build_id = os.environ.get("PROVENYXIS_BUILD_ID") or identity.get("build_id", "local")
+build_timestamp = os.environ.get("PROVENYXIS_BUILD_TIMESTAMP") or identity.get("build_timestamp", "unknown")
+
+build_root = Path(os.environ.get("PROVENYXIS_BUILD_ROOT", str(project / "build"))).expanduser().resolve()
+generated_build_info = build_root / "build-info.json"
+generated_build_info.parent.mkdir(parents=True, exist_ok=True)
+generated_build_info.write_text(
+    json.dumps(
+        {
+            "product": "PROVENYXIS",
+            "version": release_version,
+            "commit": build_commit,
+            "build_id": build_id,
+            "build_timestamp": build_timestamp,
+        },
+        indent=2,
+    ),
+    encoding="utf-8",
+)
+frontend_root = project / "frontend"
+datas = [
+    (str(path), str(Path("frontend") / path.relative_to(frontend_root).parent))
+    for path in frontend_root.rglob("*")
+    if path.is_file() and path.name != "build-info.json"
+]
+datas.append((str(generated_build_info), "frontend"))
+datas += collect_data_files("webview")
+datas += collect_data_files("kernels")
 preview_number = release_version.rsplit(".", 1)[-1] if "-preview." in release_version else "0"
 bundle_short_version = release_version.split("-", 1)[0]
 bundle_version = f"{bundle_short_version}.{preview_number}"
@@ -34,7 +61,7 @@ def _windows_version_file() -> Path:
     """Create ignored PyInstaller metadata for a named Windows executable."""
     parts = tuple(int(part) if part.isdigit() else 0 for part in bundle_short_version.split("."))
     file_version = (parts + (0, 0, 0, 0))[:4]
-    path = project / "build" / "provenyxis-version-info.txt"
+    path = build_root / "provenyxis-version-info.txt"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
         "VSVersionInfo(\n"
@@ -62,7 +89,7 @@ a = Analysis(
     [str(project / "desktop" / "launcher.py")],
     pathex=[str(project / "src")],
     datas=datas,
-    hiddenimports=["provenyxis.api", "provenyxis.ingest", "provenyxis.store"],
+    hiddenimports=["provenyxis.api", "provenyxis.ingest", "provenyxis.store", "kernels"],
     noarchive=False,
 )
 pyz = PYZ(a.pure)
