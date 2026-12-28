@@ -19,16 +19,27 @@ def main() -> None:
         page = browser.new_page(viewport={"width": 1440, "height": 1000})
         errors: list[str] = []
         expected_import_denial = False
+        expected_import_response = False
+        candidate_import_console_errors: list[str] = []
 
         def record_console(message) -> None:
             if message.type != "error":
                 return
             if expected_import_denial and "403 (Forbidden)" in message.text:
+                candidate_import_console_errors.append(message.text)
                 return
             errors.append(message.text)
 
+        def record_response(response) -> None:
+            nonlocal expected_import_response
+            if response.status == 403 and expected_import_denial and response.url.rstrip("/").endswith("/v1/documents"):
+                expected_import_response = True
+                return
+            if response.status >= 400:
+                errors.append(f"HTTP {response.status}: {response.url}")
+
         page.on("console", record_console)
-        page.on("response", lambda response: errors.append(f"HTTP {response.status}: {response.url}") if response.status >= 500 else None)
+        page.on("response", record_response)
         page.goto(f"{base_url}/ui", wait_until="domcontentloaded")
         page.wait_for_selector("#onboarding-tour:not([hidden])", timeout=15000)
         assert page.title() == "PROVENYXIS · Evidence Workbench"
@@ -70,10 +81,15 @@ def main() -> None:
         assert page.locator(".project-management").count() == 0
         assert page.locator("#department-filter").count() == 1
         page.set_input_files("#file-upload", {"name": "browser-source.txt", "mimeType": "text/plain", "buffer": b"Browser acceptance source."})
+        candidate_import_console_errors.clear()
+        expected_import_response = False
         expected_import_denial = True
         page.get_by_role("button", name="Import", exact=True).click()
         page.wait_for_function("document.querySelector('#library-status').textContent.includes('imported')")
         expected_import_denial = False
+        if candidate_import_console_errors and not (expected_import_response and len(candidate_import_console_errors) == 1):
+            errors.extend(candidate_import_console_errors)
+        candidate_import_console_errors.clear()
         print("browser: documents import passed", flush=True)
 
         page.get_by_role("button", name="Evidence details").click()
