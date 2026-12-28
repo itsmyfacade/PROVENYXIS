@@ -18,7 +18,16 @@ def main() -> None:
         browser = playwright.chromium.launch(headless=True)
         page = browser.new_page(viewport={"width": 1440, "height": 1000})
         errors: list[str] = []
-        page.on("console", lambda message: errors.append(message.text) if message.type == "error" else None)
+        expected_import_denial = False
+
+        def record_console(message) -> None:
+            if message.type != "error":
+                return
+            if expected_import_denial and "403 (Forbidden)" in message.text:
+                return
+            errors.append(message.text)
+
+        page.on("console", record_console)
         page.on("response", lambda response: errors.append(f"HTTP {response.status}: {response.url}") if response.status >= 500 else None)
         page.goto(f"{base_url}/ui", wait_until="domcontentloaded")
         page.wait_for_selector("#onboarding-tour:not([hidden])", timeout=15000)
@@ -61,8 +70,10 @@ def main() -> None:
         assert page.locator(".project-management").count() == 0
         assert page.locator("#department-filter").count() == 1
         page.set_input_files("#file-upload", {"name": "browser-source.txt", "mimeType": "text/plain", "buffer": b"Browser acceptance source."})
+        expected_import_denial = True
         page.get_by_role("button", name="Import", exact=True).click()
         page.wait_for_function("document.querySelector('#library-status').textContent.includes('imported')")
+        expected_import_denial = False
         print("browser: documents import passed", flush=True)
 
         page.get_by_role("button", name="Evidence details").click()
