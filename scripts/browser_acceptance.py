@@ -144,7 +144,9 @@ def main() -> None:
         heights = [round(box["height"], 2) for box in workbench_boxes if box]
         assert max(widths) - min(widths) <= 1, widths
         assert max(heights) - min(heights) <= 1, heights
-        page.locator("#doc-filter").fill("browser-source")
+        source_name = page.locator("#documents tr").first.locator("td").first.inner_text()
+        assert source_name and "No sources match" not in source_name
+        page.locator("#doc-filter").fill(source_name[: max(1, min(len(source_name), 12))])
         assert page.locator("#documents tr").count() == 1
         assert "1 of" in page.locator("#library-count").inner_text()
         page.locator("#doc-filter").fill("does-not-exist")
