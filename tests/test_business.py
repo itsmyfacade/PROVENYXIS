@@ -27,25 +27,6 @@ def test_finance_analysis_uses_extracted_values_and_provenance(tmp_path):
     assert result["facts"]["budget"][0]["source"]["filename"] == "northstar-budget.txt"
 
 
-def test_finance_analysis_extracts_budget_authority_comparison(tmp_path):
-    store = ProvenyxisStore(tmp_path / "nasa.sqlite3")
-    ingest_bytes(
-        store,
-        "NASA_FY2026_Budget_Briefing.txt",
-        b"FY 2025 enacted\n$24,838.3M\nFY 2026 request\n$18,809.1M\nRequested funding is $6,029.2M below FY 2025 enacted funding.",
-        department="finance",
-        project="public-records",
-    )
-    result = finance_analysis(store, project="public-records")
-    comparison = result["budget_comparisons"][0]
-    assert comparison["fy2025_enacted"] == "24838.3"
-    assert comparison["fy2026_requested"] == "18809.1"
-    assert comparison["decrease"] == "6029.2"
-    assert comparison["decrease_percent"] == "24.3"
-    assert comparison["source"]["filename"] == "NASA_FY2026_Budget_Briefing.txt"
-    assert "actual expenditure" in " ".join(result["warnings"])
-
-
 def test_legal_analysis_compares_versioned_extracted_chunks(tmp_path):
     store = ProvenyxisStore(tmp_path / "legal.sqlite3")
     first = ingest_bytes(store, "vendor-agreement.md", b"# Agreement\nRenewal date: 2030-06-30.\nNotice period: 60 days.\n", document_id="contract-1", department="legal", project="northstar")

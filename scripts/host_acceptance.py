@@ -17,7 +17,6 @@ from pathlib import Path
 
 import httpx
 
-from provenyxis.dev_paths import local_path
 from provenyxis.ingest import ingest_bytes
 from provenyxis.store import ProvenyxisStore
 
@@ -80,7 +79,7 @@ def read_json_stage(result: dict) -> dict:
 
 
 def write_sanitized_acceptance_artifact(answerable: dict, insufficient: dict) -> Path:
-    target = local_path("acceptance", "connected-integration.json")
+    target = ROOT / "data" / "runtime" / "acceptance" / "connected-integration.json"
     target.parent.mkdir(parents=True, exist_ok=True)
     answer = answerable.get("result", answerable)
     rejected = insufficient.get("result", insufficient)
@@ -107,9 +106,7 @@ def write_sanitized_acceptance_artifact(answerable: dict, insufficient: dict) ->
 def main() -> int:
     port = int(os.getenv("PROVENYXIS_ACCEPTANCE_PORT", "8100"))
     scenario_id = os.getenv("PROVENYXIS_ACCEPTANCE_SCENARIO", "SCN-001")
-    acceptance_root = local_path("acceptance")
-    acceptance_root.mkdir(parents=True, exist_ok=True)
-    run_dir = Path(tempfile.mkdtemp(prefix="host-acceptance-", dir=acceptance_root))
+    run_dir = Path(tempfile.mkdtemp(prefix="provenyxis-host-acceptance-"))
     database = run_dir / "provenyxis.sqlite3"
     snapshot_database(ROOT / "data" / "runtime" / "provenyxis.sqlite3", database)
     seed_legal_acceptance_fixture(database)
@@ -118,11 +115,11 @@ def main() -> int:
     if not aegis_python.exists():
         aegis_python = python
     env = os.environ.copy()
-    env.update({"PROVENYXIS_DB_PATH": str(database), "PROVENYXIS_WORKSPACE_REGISTRY": str(run_dir / "workspaces.json"), "PROVENYXIS_URL": f"http://127.0.0.1:{port}", "HF_HOME": str(local_path("models", "hf-cache")), "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1", "AEGIS_PYTHON": str(aegis_python), "AEGIS_DATABASE_PATH": str(AEGIS_ROOT / "data" / "aegis.db")})
+    env.update({"PROVENYXIS_DB_PATH": str(database), "PROVENYXIS_URL": f"http://127.0.0.1:{port}", "HF_HOME": str(ROOT / ".model-cache"), "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1", "AEGIS_PYTHON": str(aegis_python), "AEGIS_DATABASE_PATH": str(AEGIS_ROOT / "data" / "aegis.db")})
     server = None
     stdout_handle = stderr_handle = None
     try:
-        run_stage("regression", [str(python), "-m", "pytest", "-q", "--ignore=tests/test_route_home_diagnostics.py", "--ignore=tests/route-home-diagnostic-ui-browser-test.mjs", "-o", f"cache_dir={run_dir / 'pytest-cache'}"], env, ROOT, run_dir, 120)
+        run_stage("regression", [str(python), "-m", "pytest", "-q", "-o", f"cache_dir={run_dir / 'pytest-cache'}"], env, ROOT, run_dir, 120)
         run_stage("release-tests", [str(python), "-m", "pytest", "-q", "tests/test_release_source.py", "-o", f"cache_dir={run_dir / 'release-pytest-cache'}"], env, ROOT, run_dir, 60)
         run_stage("models", [str(python), "scripts/model_acceptance.py"], env, ROOT, run_dir, 120)
         stdout_handle = (run_dir / "provenyxis.stdout.log").open("w", encoding="utf-8")
@@ -141,7 +138,7 @@ def main() -> int:
         if not ready:
             raise RuntimeError("PROVENYXIS readiness timeout")
         browser_env = env.copy()
-        browser_env.update({"PROVENYXIS_BROWSER_URL": env["PROVENYXIS_URL"], "PROVENYXIS_BROWSER_ARTIFACTS": str(local_path("acceptance", "browser-acceptance"))})
+        browser_env.update({"PROVENYXIS_BROWSER_URL": env["PROVENYXIS_URL"], "PROVENYXIS_BROWSER_ARTIFACTS": str(ROOT / "data" / "runtime" / "browser-acceptance")})
         run_stage("browser", [str(python), "scripts/browser_acceptance.py"], browser_env, ROOT, run_dir, 180)
         fixture_filename = "provenyxis-only-incident-unique.txt"
         fixture = b"PROVENYXIS-ONLY FACT: the Northstar ledger export failed because the cobalt reconciliation token expired at 14:37 UTC. This synthetic document is the only source for the connected acceptance fact."

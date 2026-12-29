@@ -1,5 +1,4 @@
 from provenyxis import api
-from provenyxis.store import ProvenyxisStore
 
 
 def test_health():
@@ -18,26 +17,6 @@ def test_health():
         "/ui",
     }.issubset(paths)
     assert {"/v1/finance/variance", "/v1/finance/analyze", "/v1/legal/compare", "/v1/legal/analyze", "/metrics"}.issubset(paths)
-
-
-def test_standard_api_excludes_route_home_integration():
-    paths = {route.path for route in api.app.routes}
-    assert not any("route-home" in path or "route_home" in path for path in paths)
-    assert not hasattr(api, "validate_route_home_diagnostic_bundle")
-
-
-def test_api_workspace_switching_handles_legacy_and_new_paths(monkeypatch, tmp_path):
-    original_store = api.store
-    try:
-        monkeypatch.setenv("PROVENYXIS_WORKSPACE_REGISTRY", str(tmp_path / "workspaces.json"))
-        api.store = ProvenyxisStore(tmp_path / "legacy.sqlite3")
-        first = api.workspaces()["active"]
-        second = api.create_workspace(api.WorkspaceRequest(name="Second"))
-        for target in (second, first, second, first, first):
-            result = api.activate_workspace(target["id"])
-            assert result["workspace"]["id"] == target["id"]
-    finally:
-        api.store = original_store
 
 
 def test_build_info_is_non_sensitive_release_identity(monkeypatch, tmp_path):

@@ -27,7 +27,7 @@ def main() -> None:
 
         page.route("**/v1/documents", route_documents)
         page.goto(f"{base_url}/ui", wait_until="domcontentloaded")
-        page.wait_for_function("document.querySelector('#library-count')?.textContent.includes('1 of 1 matching source')")
+        page.wait_for_function("document.querySelector('#library-count')?.textContent.includes('1 source')")
         assert page.locator("img[onerror]").count() == 0
         assert all(PAYLOAD not in text for text in page.locator("script").all_inner_texts())
         assert page.evaluate("window.__xss || 0") == 0

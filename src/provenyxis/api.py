@@ -4,7 +4,6 @@ import base64
 import json
 import os
 import time
-import zipfile
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
@@ -15,14 +14,11 @@ from .auth import access_policy
 from .build_identity import build_identity
 from .business import finance_analysis, legal_analysis
 from .ingest import enqueue_bytes, ingest_bytes
-from .model_config import local_model_path, model_environment
 from .rerank import CrossEncoderReranker
 from .retrieval import search
 from .semantic import SemanticEmbedder
-from .snapshots import create_recovery_checkpoint, create_snapshot, validate_snapshot
 from .store import ProvenyxisStore
 from .updater import UpdateError, fetch_manifest
-from .workspaces import WorkspaceError, WorkspaceRegistry
 
 app = FastAPI(title="PROVENYXIS Enterprise Document Intelligence API", version="0.1.0")
 store = ProvenyxisStore(os.getenv("PROVENYXIS_DB_PATH", "data/runtime/provenyxis.sqlite3"))
@@ -30,29 +26,6 @@ _semantic_provider = None
 _reranker = None
 _public_demo = os.getenv("PROVENYXIS_PUBLIC_DEMO", "0") == "1"
 _request_window: list[float] = []
-DEFAULT_COLLECTION = "Workspace sources"
-DEFAULT_DEPARTMENT = "General"
-
-
-def workspace_registry() -> WorkspaceRegistry:
-    registry_path = os.getenv(
-        "PROVENYXIS_WORKSPACE_REGISTRY",
-        str(Path.home() / ".provenyxis" / "workspaces.json"),
-    )
-    return WorkspaceRegistry(registry_path, store.path)
-
-
-def active_workspace_name() -> str:
-    try:
-        return next((item["name"] for item in workspace_registry().list() if item["active"]), "Primary")
-    except WorkspaceError:
-        return "Primary"
-
-
-def recovery_root() -> Path:
-    root = store.path.parent / "recovery"
-    root.mkdir(parents=True, exist_ok=True)
-    return root
 
 
 @app.middleware("http")
@@ -110,45 +83,6 @@ class LegalAnalysisRequest(BaseModel):
     access_policy: str = "public"
 
 
-class ProjectRequest(BaseModel):
-    name: str = Field(min_length=1, max_length=200)
-    department: str = Field(min_length=1, max_length=100)
-
-
-class ProjectRenameRequest(BaseModel):
-    new_name: str = Field(min_length=1, max_length=200)
-
-
-class DocumentClassificationRequest(BaseModel):
-    project: str = Field(min_length=1, max_length=200)
-    department: str = Field(min_length=1, max_length=100)
-
-
-class WorkspaceRequest(BaseModel):
-    name: str = Field(min_length=1, max_length=100)
-
-
-class WorkspaceDeleteRequest(BaseModel):
-    confirmation: str = Field(min_length=1, max_length=100)
-
-
-class DepartmentRequest(BaseModel):
-    name: str = Field(min_length=1, max_length=100)
-    access_policy: str = "public"
-
-
-class DepartmentRenameRequest(BaseModel):
-    new_name: str = Field(min_length=1, max_length=100)
-
-
-class DepartmentReassignRequest(BaseModel):
-    target_name: str = Field(min_length=1, max_length=100)
-
-
-class ProjectFileRequest(BaseModel):
-    filename: str = Field(default="provenyxis-project.pvp", min_length=1, max_length=180)
-
-
 @app.get("/health")
 def health():
     return {"status": "ok", "service": "provenyxis"}
@@ -198,14 +132,14 @@ def update_check():
 async def upload_document(request: Request):
     payload = await request.body()
     filename = request.headers.get("x-filename", "upload.txt")
-    department = request.headers.get("x-department", "").strip() or DEFAULT_DEPARTMENT
-    project = request.headers.get("x-project", "").strip() or DEFAULT_COLLECTION
+    department = request.headers.get("x-department", "finance")
+    project = request.headers.get("x-project", "demo")
     document_type = request.headers.get("x-document-type", "report")
     policy = access_policy(request, request.headers.get("x-access-policy", "public"))
     if len(payload) > 10_000_000:
         raise HTTPException(413, "file too large")
     try:
-        result = ingest_bytes(
+        return ingest_bytes(
             store,
             filename,
             payload,
@@ -214,11 +148,6 @@ async def upload_document(request: Request):
             document_type,
             policy,
         )
-        try:
-            create_recovery_checkpoint(store.path, recovery_root() / "autosave-latest.pvp", active_workspace_name())
-        except OSError:
-            pass
-        return result
     except (ValueError, RuntimeError) as exc:
         raise HTTPException(400, str(exc)) from exc
 
@@ -230,22 +159,15 @@ async def enqueue_document(request: Request):
         raise HTTPException(413, "file too large")
     filename = request.headers.get("x-filename", "upload.txt")
     policy = access_policy(request, request.headers.get("x-access-policy", "public"))
-    department = request.headers.get("x-department", "").strip() or DEFAULT_DEPARTMENT
-    project = request.headers.get("x-project", "").strip() or DEFAULT_COLLECTION
-    result = enqueue_bytes(
+    return enqueue_bytes(
         store,
         filename,
         payload,
-        department,
-        project,
+        request.headers.get("x-department", "finance"),
+        request.headers.get("x-project", "demo"),
         request.headers.get("x-document-type", "report"),
         policy,
     )
-    try:
-        create_recovery_checkpoint(store.path, recovery_root() / "autosave-latest.pvp", active_workspace_name())
-    except OSError:
-        pass
-    return result
 
 
 @app.post("/v1/retrieve")
@@ -315,152 +237,17 @@ def brand_mark():
 
 @app.get("/v1/documents")
 def documents(request: Request):
-    policy = access_policy(request)
-    return {"documents": store.list_documents(policy)}
-
-
-@app.get("/v1/projects")
-def projects(request: Request):
-    policy = access_policy(request)
-    return {"projects": store.list_projects(policy), "departments": store.list_departments(policy)}
-
-
-@app.get("/v1/departments")
-def departments(request: Request):
-    return {"departments": store.list_departments(access_policy(request))}
-
-
-@app.get("/v1/departments/details")
-def department_details(request: Request):
-    return {"departments": store.list_department_details(access_policy(request))}
-
-
-@app.post("/v1/departments")
-def create_department(payload: DepartmentRequest, request: Request):
-    policy = access_policy(request, payload.access_policy)
-    try:
-        return {"name": store.create_department(payload.name, policy)}
-    except ValueError as exc:
-        raise HTTPException(400, str(exc)) from exc
-
-
-@app.patch("/v1/departments/{department_name}")
-def rename_department(department_name: str, payload: DepartmentRenameRequest, request: Request):
-    policy = access_policy(request)
-    try:
-        return {"name": store.rename_department(department_name, payload.new_name, policy)}
-    except ValueError as exc:
-        raise HTTPException(400, str(exc)) from exc
-
-
-@app.post("/v1/departments/{department_name}/archive")
-def archive_department(department_name: str, request: Request):
-    try:
-        return {"name": store.archive_department(department_name, access_policy(request))}
-    except ValueError as exc:
-        raise HTTPException(400, str(exc)) from exc
-
-
-@app.post("/v1/departments/{department_name}/reassign")
-def reassign_department(department_name: str, payload: DepartmentReassignRequest, request: Request):
-    try:
-        return store.reassign_department(department_name, payload.target_name, access_policy(request))
-    except ValueError as exc:
-        raise HTTPException(400, str(exc)) from exc
-
-
-@app.get("/v1/workspaces")
-def workspaces():
-    try:
-        registry = workspace_registry()
-        items = registry.list()
-        current = next((item for item in items if item["active"]), None)
-        return {"workspaces": items, "active": current, "primary_id": next((item["id"] for item in items if item["primary"]), None)}
-    except WorkspaceError as exc:
-        raise HTTPException(503, str(exc)) from exc
-
-
-@app.post("/v1/workspaces")
-def create_workspace(payload: WorkspaceRequest):
-    try:
-        return workspace_registry().create(payload.name)
-    except WorkspaceError as exc:
-        raise HTTPException(400, str(exc)) from exc
-
-
-@app.patch("/v1/workspaces/{workspace_id}")
-def rename_workspace(workspace_id: str, payload: WorkspaceRequest):
-    try:
-        return workspace_registry().rename(workspace_id, payload.name)
-    except WorkspaceError as exc:
-        raise HTTPException(400, str(exc)) from exc
-
-
-@app.post("/v1/workspaces/{workspace_id}/activate")
-def activate_workspace(workspace_id: str):
-    global store
-    try:
-        workspace = workspace_registry().activate(workspace_id)
-        store = ProvenyxisStore(WorkspaceRegistry.database_path(workspace))
-        os.environ["PROVENYXIS_DB_PATH"] = str(store.path)
-        return {"workspace": workspace}
-    except WorkspaceError as exc:
-        raise HTTPException(404, str(exc)) from exc
-
-
-@app.post("/v1/workspaces/{workspace_id}/primary")
-def primary_workspace(workspace_id: str):
-    try:
-        return workspace_registry().set_primary(workspace_id)
-    except WorkspaceError as exc:
-        raise HTTPException(404, str(exc)) from exc
-
-
-@app.delete("/v1/workspaces/{workspace_id}")
-def delete_workspace(workspace_id: str, payload: WorkspaceDeleteRequest):
-    global store
-    registry = workspace_registry()
-    was_active = any(item["id"] == workspace_id and item["active"] for item in registry.list())
-    try:
-        result = registry.delete(workspace_id, payload.confirmation)
-        active = next(item for item in result["workspaces"] if item["active"])
-        if was_active:
-            store = ProvenyxisStore(WorkspaceRegistry.database_path(active))
-            os.environ["PROVENYXIS_DB_PATH"] = str(store.path)
-        return result
-    except WorkspaceError as exc:
-        raise HTTPException(400, str(exc)) from exc
-
-
-@app.post("/v1/projects")
-def create_project(payload: ProjectRequest, request: Request):
-    policy = access_policy(request, "restricted") if payload.department == "restricted" else access_policy(request)
-    try:
-        return store.create_project(payload.name, payload.department, policy)
-    except ValueError as exc:
-        raise HTTPException(400, str(exc)) from exc
-    except Exception as exc:
-        raise HTTPException(409, "project already exists") from exc
-
-
-@app.patch("/v1/projects/{project_name}")
-def rename_project(project_name: str, payload: ProjectRenameRequest, request: Request):
-    policy = access_policy(request)
-    try:
-        return store.rename_project(project_name, payload.new_name, policy)
-    except ValueError as exc:
-        raise HTTPException(404, str(exc)) from exc
-    except Exception as exc:
-        raise HTTPException(409, "project name already exists") from exc
+    access_policy(request)
+    return {"documents": store.list_documents()}
 
 
 @app.get("/v1/overview")
 def overview(request: Request):
     """Return operational workspace data, kept separate from research metrics."""
-    policy = access_policy(request)
-    records = store.list_documents(policy)
+    access_policy(request)
+    records = store.list_documents()
     versions = sum(len(store.list_versions(document["document_id"])) for document in records)
-    chunks = store.active_chunks(access_policy=policy)
+    chunks = store.active_chunks(access_policy="public")
     jobs = store.list_jobs()
     type_distribution: dict[str, int] = {}
     for document in records:
@@ -513,15 +300,6 @@ def document_extraction(document_id: str, request: Request):
     return {"document_id": document_id, "chunks": store.document_chunks(document_id, policy)}
 
 
-@app.patch("/v1/documents/{document_id}/classification")
-def classify_document(document_id: str, payload: DocumentClassificationRequest, request: Request):
-    policy = access_policy(request)
-    try:
-        return store.reclassify_document(document_id, payload.project, payload.department, policy)
-    except ValueError as exc:
-        raise HTTPException(404, str(exc)) from exc
-
-
 @app.get("/v1/jobs")
 def jobs(request: Request):
     access_policy(request)
@@ -545,39 +323,7 @@ def benchmarks(request: Request):
         if strategies:
             summary = {name: {key: value for key, value in detail.items() if key in {"attempted", "completed", "failed", "blocked", "metrics"}} for name, detail in strategies.items()}
         artifacts.append({"name": path.name, "status": payload.get("status", "unknown"), "dataset": payload.get("dataset"), "cases": payload.get("cases", payload.get("cases_selected")), "elapsed_seconds": payload.get("elapsed_seconds"), "summary": summary, "path": path.name})
-    return {"artifacts": artifacts, "mode": "artifact-viewer", "read_only": True, "message": "Only persisted evaluation artifacts are shown. Current-workspace evaluation is not started from this screen."}
-
-
-@app.get("/v1/retrieval-capabilities")
-def retrieval_capabilities(request: Request):
-    access_policy(request)
-    semantic_model = os.getenv("PROVENYXIS_SEMANTIC_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
-    reranker_model = os.getenv("PROVENYXIS_RERANKER_MODEL", "cross-encoder/ms-marco-MiniLM-L6-v2")
-    semantic_configured = bool(local_model_path(semantic_model))
-    reranker_configured = bool(local_model_path(reranker_model))
-    return {
-        "modes": {
-            "bm25": {"available": True, "description": "Lexical term matching using BM25."},
-            "dense": {"available": True, "description": "Deterministic local vector similarity."},
-            "hybrid": {"available": True, "description": "BM25 plus dense ranking with reciprocal-rank fusion."},
-            "semantic": {"available": semantic_configured, "description": f"Local embedding model {semantic_model} is {'ready' if semantic_configured else 'not installed'}; no document leaves this application."},
-            "rerank": {"available": reranker_configured, "description": f"Local cross-encoder {reranker_model} is {'ready' if reranker_configured else 'not installed'}."},
-        }
-    }
-
-
-@app.get("/v1/models")
-def models(request: Request):
-    """Report local model readiness without downloading or contacting a registry."""
-    access_policy(request)
-    semantic_model = os.getenv("PROVENYXIS_SEMANTIC_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
-    reranker_model = os.getenv("PROVENYXIS_RERANKER_MODEL", "cross-encoder/ms-marco-MiniLM-L6-v2")
-    entries = []
-    for purpose, model_id in (("semantic embeddings", semantic_model), ("cross-encoder reranking", reranker_model)):
-        path = local_model_path(model_id)
-        size = sum(item.stat().st_size for item in path.rglob("*") if item.is_file()) if path else None
-        entries.append({"purpose": purpose, "model_id": model_id, "revision": path.name if path else None, "available": bool(path), "path": str(path) if path else None, "size_bytes": size, "offline_ready": bool(path)})
-    return {"models": entries, "environment": model_environment(), "installation": "Models are user-managed and are never downloaded automatically."}
+    return {"artifacts": artifacts}
 
 
 @app.get("/v1/jobs/{job_id}")
@@ -587,73 +333,6 @@ def job(job_id: str, request: Request):
     if not result:
         raise HTTPException(404, "job not found")
     return result
-
-
-@app.post("/v1/project/save")
-def save_project(payload: ProjectFileRequest):
-    filename = Path(payload.filename).name
-    if not filename.lower().endswith(".pvp"):
-        filename += ".pvp"
-    destination = recovery_root() / filename
-    try:
-        path = create_snapshot(store.path, destination, active_workspace_name())
-    except (ValueError, OSError) as exc:
-        raise HTTPException(400, str(exc)) from exc
-    return {"saved": True, "filename": path.name, "path": str(path), "workspace": active_workspace_name()}
-
-
-@app.post("/v1/project/export")
-def export_project(payload: ProjectFileRequest):
-    filename = Path(payload.filename).name
-    if not filename.lower().endswith(".pvp"):
-        filename += ".pvp"
-    destination = recovery_root() / filename
-    try:
-        path = create_snapshot(store.path, destination, active_workspace_name())
-    except (ValueError, OSError) as exc:
-        raise HTTPException(400, str(exc)) from exc
-    return FileResponse(path, media_type="application/octet-stream", filename=path.name)
-
-
-@app.get("/v1/project/recoveries")
-def recoveries():
-    return {"projects": [{"filename": path.name, "size_bytes": path.stat().st_size} for path in sorted(recovery_root().glob("*.pvp"))]}
-
-
-def _replace_store_from_snapshot(database: bytes) -> None:
-    global store
-    target = store.path
-    temporary = target.with_suffix(target.suffix + ".restore")
-    temporary.write_bytes(database)
-    temporary.replace(target)
-    store = ProvenyxisStore(target)
-    os.environ["PROVENYXIS_DB_PATH"] = str(target)
-
-
-@app.post("/v1/project/open")
-async def open_project(request: Request):
-    payload = await request.body()
-    try:
-        snapshot = validate_snapshot(payload)
-        current_backup = recovery_root() / f"before-open-{int(time.time())}.pvp"
-        create_snapshot(store.path, current_backup, active_workspace_name())
-        _replace_store_from_snapshot(snapshot["database"])
-    except (ValueError, OSError, zipfile.BadZipFile) as exc:
-        raise HTTPException(400, str(exc)) from exc
-    return {"opened": True, "workspace": snapshot["manifest"].get("workspace_name", "Imported project")}
-
-
-@app.post("/v1/project/recover/{filename}")
-def recover_project(filename: str):
-    candidate = (recovery_root() / Path(filename).name).resolve()
-    if candidate.parent != recovery_root().resolve() or not candidate.is_file():
-        raise HTTPException(404, "recovery project not found")
-    try:
-        snapshot = validate_snapshot(candidate.read_bytes())
-        _replace_store_from_snapshot(snapshot["database"])
-    except (ValueError, OSError, zipfile.BadZipFile) as exc:
-        raise HTTPException(400, str(exc)) from exc
-    return {"recovered": True, "workspace": snapshot["manifest"].get("workspace_name", "Recovered project")}
 
 
 @app.get("/v1/evidence/{chunk_id}")

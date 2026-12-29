@@ -7,12 +7,10 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from provenyxis.dev_paths import local_path
-
 
 def main() -> None:
     base_url = os.getenv("PROVENYXIS_BROWSER_URL", "http://127.0.0.1:8103")
-    output = Path(os.getenv("PROVENYXIS_BROWSER_ARTIFACTS", str(local_path("acceptance", "browser-acceptance"))))
+    output = Path(os.getenv("PROVENYXIS_BROWSER_ARTIFACTS", "data/runtime/browser-acceptance"))
     output.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True)
@@ -27,7 +25,7 @@ def main() -> None:
         page.locator("#mobile-menu").click()
         page.keyboard.press("Escape")
         assert page.locator("#sidebar.open").count() == 0
-        page.locator("#workspace-button").focus()
+        page.locator("#quick-search").focus()
         assert page.evaluate("getComputedStyle(document.activeElement).outlineStyle !== 'none'")
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
         page.emulate_media(reduced_motion="reduce")

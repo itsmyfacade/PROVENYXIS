@@ -23,12 +23,10 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v5
       - name: Initialize CodeQL
-        # v4.39.7, immutable commit verified against the official MIT license.
-        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+        uses: github/codeql-action/init@v3
         with:
           languages: python
       - name: Compile project Python
         run: python -m compileall -q src scripts
       - name: Analyze
-        # v4.39.7, same immutable revision as init.
-        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+        uses: github/codeql-action/analyze@v3
