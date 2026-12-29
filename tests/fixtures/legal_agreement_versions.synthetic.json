@@ -1,0 +1,9 @@
+{
+  "filename": "synthetic-service-agreement.txt",
+  "department": "legal",
+  "document_type": "agreement",
+  "versions": [
+    "Service agreement renewal term: thirty days.\nSupport response target: two business days.\n",
+    "Service agreement renewal term: sixty days.\nSupport response target: one business day.\n"
+  ]
+}

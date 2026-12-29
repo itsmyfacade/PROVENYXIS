@@ -205,7 +205,7 @@ def test_controlled_signed_transition_preserves_workspace(tmp_path):
     payload = {
         "product": "PROVENYXIS", "version": "0.2.1-preview.1", "channel": "preview",
         "platform": "windows", "architecture": "x64", "minimum_updater_version": "0.1.0",
-        "published_at": "2026-12-09T12:00:00Z", "expires_at": "2026-12-23T12:00:00Z",
+        "published_at": datetime.now(UTC).isoformat(), "expires_at": (datetime.now(UTC) + timedelta(days=1)).isoformat(),
         "source_commit": "new-build", "artifact_url": artifact.as_uri(),
         "artifact_name": artifact.name, "artifact_size": artifact.stat().st_size,
         "artifact_sha256": hashlib.sha256(artifact.read_bytes()).hexdigest(),

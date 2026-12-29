@@ -39,6 +39,9 @@ jobs:
         run: |
           export PYTHONPATH=src
           export PROVENYXIS_PUBLIC_DEMO=1
+          # The full browser acceptance sequence is intentionally bounded but
+          # exercises more than the application default request window.
+          export PROVENYXIS_PUBLIC_RATE_LIMIT=500
           export PROVENYXIS_DB_PATH="$RUNNER_TEMP/provenyxis.sqlite3"
           export PROVENYXIS_FRONTEND_DIR="$GITHUB_WORKSPACE/frontend"
           nohup python -m uvicorn provenyxis.api:app --host 127.0.0.1 --port 8103 > "$RUNNER_TEMP/provenyxis-api.log" 2>&1 &

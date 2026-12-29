@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 EXCLUDED_PARTS = {
-    ".git", ".venv", ".model-cache", ".pytest_cache", ".ruff_cache",
+    ".git", ".venv", ".model-cache", ".local", ".pytest_cache", ".ruff_cache",
     "__pycache__", "_disposable-aegis", "data/runtime", "node_modules",
 }
 SECRET_PATTERNS = (

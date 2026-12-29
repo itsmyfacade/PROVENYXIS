@@ -21,4 +21,5 @@ data/synthetic/stress/
 .env
 frontend/build-info.json
 .model-cache/
+.local/
 _disposable-aegis/

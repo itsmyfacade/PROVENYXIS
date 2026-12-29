@@ -65,7 +65,7 @@ def test_secondary_document_views_respect_access_policy(tmp_path):
     try:
         api.store = ProvenyxisStore(tmp_path / "provenyxis.sqlite3")
         ingest_bytes(api.store, "restricted.txt", b"Restricted acquisition plan", "finance", "provenyxis", "report", "restricted")
-        document = api.store.list_documents()[0]
+        document = api.store.list_documents("restricted")[0]
         request = Request({"type": "http", "headers": []})
         for endpoint in (api.document_versions, api.document_extraction):
             try:
