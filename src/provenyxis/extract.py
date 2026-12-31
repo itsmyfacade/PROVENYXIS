@@ -183,9 +183,9 @@ def extract_bytes(filename: str, payload: bytes) -> tuple[str, str, dict]:
     except ImportError as exc:
         raise RuntimeError("image OCR requires the documents extra") from exc
     image = Image.open(io.BytesIO(payload))
-    # Pillow's vulnerable ImageMath mode-I divide/modulo path is not needed
-    # for PROVENYXIS OCR. Reject that TIFF representation at the ingestion
-    # boundary until Pillow publishes an upstream fix for CVE-2026-137940.
+    # Keep rejecting TIFF mode-I before preprocessing as defense in depth. The
+    # project bootstrap installs the verified stable backport for
+    # CVE-2026-137940, but this ingestion path does not require mode-I images.
     if ext in {".tif", ".tiff"} and image.mode == "I":
         raise ValueError("TIFF mode-I images are not supported for safe OCR ingestion")
     image = image.convert("L")

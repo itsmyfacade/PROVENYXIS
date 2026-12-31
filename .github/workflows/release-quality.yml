@@ -16,6 +16,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install --upgrade pip
+      - run: python scripts/build_pillow_backport.py --install --python python
       - run: python -m pip install -e ".[dev,documents]"
       - run: ruff check src tests scripts
       - run: python -c "import ast, pathlib; files=list(pathlib.Path('src').rglob('*.py'))+list(pathlib.Path('scripts').glob('*.py'))+list(pathlib.Path('tests').glob('*.py')); [ast.parse(p.read_text(encoding='utf-8')) for p in files]"
@@ -39,6 +40,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+      - run: python scripts/build_pillow_backport.py --install --python python
       - run: python -m pip install -e ".[dev,documents]"
       - run: python scripts/generate_python_sbom.py
       - uses: actions/upload-artifact@v4

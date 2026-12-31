@@ -18,9 +18,17 @@ The desktop runtime uses a user-writable workspace selected by the application o
 
 ```powershell
 py -m venv .venv
+python scripts/build_pillow_backport.py --install --python .\.venv\Scripts\python.exe
 .\.venv\Scripts\python.exe -m pip install -e ".[dev,documents]"
 .\.venv\Scripts\python.exe -m uvicorn src.provenyxis.api:app --host 127.0.0.1 --port 8100
 ```
+
+The documents extra intentionally does not resolve Pillow from PyPI. The
+bootstrap builds Pillow 13.0.0 from the verified PyPI source archive and
+applies only the upstream correction from
+`f1d7ae17507a9131ee5f7599dd045a6ef4d40e08`. It verifies source and patch
+hashes and fails closed when native build prerequisites are unavailable.
+Generated wheels remain under `.local` and are not part of the source tree.
 
 Open `http://127.0.0.1:8100/ui`. Model-enabled workflows require separately provisioned, license-reviewed model assets; no model cache is included in the repository or preview artifacts.
 

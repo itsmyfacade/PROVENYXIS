@@ -32,6 +32,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install --upgrade pip
+      - run: python scripts/build_pillow_backport.py --install --python python
       - run: python -m pip install -e ".[documents,desktop]"
       - name: Validate tag and write build identity
         shell: pwsh
@@ -165,6 +166,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install --upgrade pip
+      - run: python scripts/build_pillow_backport.py --install --python python
       - run: python -m pip install -e ".[documents,desktop]"
       - name: Write macOS build identity
         shell: bash
