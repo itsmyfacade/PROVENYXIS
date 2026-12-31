@@ -21,7 +21,7 @@ BASE_VERSION = "13.0.0"
 PATCH_COMMIT = "f1d7ae17507a9131ee5f7599dd045a6ef4d40e08"
 SOURCE_URL = "https://files.pythonhosted.org/packages/ce/a4/9cc30690a394a8305e8be4c9036aa16d0dfddadd09079860b582f562496d/pillow-13.0.0.tar.gz"
 SOURCE_SHA256 = "cdcd1ba258178f7356d74170c9a81ba4eab6a5d55748bc402a5a2a6fe6be3510"
-PATCH_SHA256 = "4c81cf5a04fe3ce5ae8790a62941a9b572f433ada0d8633c598f507bd91586c0"
+PATCH_SHA256 = "e5c96e39e8d17949ac16fc8a5be7d23e097718e43a64d23cb7efb9382cde9778"
 
 
 def sha256(path: Path) -> str:
@@ -117,7 +117,11 @@ def main() -> int:
         workspace = Path(temporary)
         with tarfile.open(archive, "r:gz") as source_archive:
             source_archive.extractall(workspace, filter="data")
-        source = next(workspace.glob("Pillow-*"))
+        source = next(
+            path
+            for path in workspace.iterdir()
+            if path.is_dir() and path.name.lower().startswith("pillow-")
+        )
         run(["git", "apply", "--check", str(patch)], cwd=source)
         run(["git", "apply", str(patch)], cwd=source)
         run(

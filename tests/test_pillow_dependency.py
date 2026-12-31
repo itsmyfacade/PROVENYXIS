@@ -16,4 +16,4 @@ def test_documents_extra_pins_authoritative_pillow_correction() -> None:
     source = bootstrap.read_text(encoding="utf-8")
     assert f'PATCH_COMMIT = "{PILLOW_CORRECTIVE_COMMIT}"' in source
     assert 'SOURCE_SHA256 = "cdcd1ba258178f7356d74170c9a81ba4eab6a5d55748bc402a5a2a6fe6be3510"' in source
-    assert 'PATCH_SHA256 = "4c81cf5a04fe3ce5ae8790a62941a9b572f433ada0d8633c598f507bd91586c0"' in source
+    assert 'PATCH_SHA256 = "e5c96e39e8d17949ac16fc8a5be7d23e097718e43a64d23cb7efb9382cde9778"' in source
