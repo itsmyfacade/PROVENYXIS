@@ -59,6 +59,17 @@ def main() -> None:
             {"name": "source_commit", "value": args.source_commit},
             *([{"name": "artifact_sha256", "value": args.artifact_sha256}] if args.artifact_sha256 else []),
             *([{"name": "artifact_size", "value": str(args.artifact_size)}] if args.artifact_size is not None else []),
+            *(
+                [
+                    {"name": "pillow_backport_commit", "value": os.environ["PROVENYXIS_PILLOW_BACKPORT_COMMIT"]},
+                    {"name": "pillow_backport_source_sha256", "value": os.environ["PROVENYXIS_PILLOW_SOURCE_SHA256"]},
+                    {"name": "pillow_backport_patch_sha256", "value": os.environ["PROVENYXIS_PILLOW_PATCH_SHA256"]},
+                ]
+                if os.environ.get("PROVENYXIS_PILLOW_BACKPORT_COMMIT")
+                and os.environ.get("PROVENYXIS_PILLOW_SOURCE_SHA256")
+                and os.environ.get("PROVENYXIS_PILLOW_PATCH_SHA256")
+                else []
+            ),
             {"name": "warning", "value": "Review native binaries, model assets and licenses separately."},
         ],
     }

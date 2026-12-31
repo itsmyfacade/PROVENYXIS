@@ -46,11 +46,34 @@ jobs:
         run: sudo apt-get update && sudo apt-get install --yes libjpeg-dev zlib1g-dev libtiff-dev libfreetype6-dev liblcms2-dev libwebp-dev libopenjp2-7-dev libharfbuzz-dev libimagequant-dev libxcb1-dev
       - run: python scripts/build_pillow_backport.py --install --python python
       - run: python -m pip install -e ".[dev,documents]"
-      - run: python scripts/generate_python_sbom.py
-      - uses: actions/upload-artifact@v4
+      - name: Generate verified Python runtime inventory
+        shell: bash
+        env:
+          PROVENYXIS_PILLOW_BACKPORT_COMMIT: f1d7ae17507a9131ee5f7599dd045a6ef4d40e08
+          PROVENYXIS_PILLOW_SOURCE_SHA256: cdcd1ba258178f7356d74170c9a81ba4eab6a5d55748bc402a5a2a6fe6be3510
+          PROVENYXIS_PILLOW_PATCH_SHA256: e5c96e39e8d17949ac16fc8a5be7d23e097718e43a64d23cb7efb9382cde9778
+        run: |
+          set -euo pipefail
+          python scripts/generate_python_sbom.py --output data/runtime/python-runtime-inventory.json
+          test -s data/runtime/python-runtime-inventory.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          path = Path("data/runtime/python-runtime-inventory.json")
+          payload = json.loads(path.read_text(encoding="utf-8"))
+          assert payload["components"]
+          properties = {item["name"]: item["value"] for item in payload["properties"]}
+          assert properties["pillow_backport_commit"] == "f1d7ae17507a9131ee5f7599dd045a6ef4d40e08"
+          assert properties["pillow_backport_source_sha256"] == "cdcd1ba258178f7356d74170c9a81ba4eab6a5d55748bc402a5a2a6fe6be3510"
+          assert properties["pillow_backport_patch_sha256"] == "e5c96e39e8d17949ac16fc8a5be7d23e097718e43a64d23cb7efb9382cde9778"
+          print(f"validated inventory components={len(payload['components'])}")
+          PY
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0, Node 24
         with:
           name: provenyxis-python-runtime-inventory
           path: data/runtime/python-runtime-inventory.json
+          if-no-files-found: error
 
   docker-config:
     runs-on: ubuntu-latest
