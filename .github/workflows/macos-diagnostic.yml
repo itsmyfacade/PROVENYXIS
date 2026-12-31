@@ -39,6 +39,7 @@ jobs:
         run: |
           set -euo pipefail
           python -m pip install --upgrade pip
+          brew install jpeg-turbo libtiff webp freetype little-cms2 openjpeg harfbuzz
           python scripts/build_pillow_backport.py --install --python python
           python -m pip install -e ".[documents,desktop]"
           pyinstaller --version
