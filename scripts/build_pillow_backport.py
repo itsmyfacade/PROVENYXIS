@@ -128,7 +128,17 @@ def main() -> int:
             [args.python, "-m", "pip", "wheel", "--no-deps", "--no-build-isolation", str(source), "-w", str(output)],
             environment=build_environment(root),
         )
-    wheels = sorted(output.glob("Pillow-13.0.0-*.whl"), key=lambda item: item.stat().st_mtime, reverse=True)
+    wheels = sorted(
+        (
+            path
+            for path in output.iterdir()
+            if path.is_file()
+            and path.suffix.lower() == ".whl"
+            and path.name.lower().startswith("pillow-13.0.0-")
+        ),
+        key=lambda item: item.stat().st_mtime,
+        reverse=True,
+    )
     if not wheels:
         raise SystemExit("Pillow backport wheel was not produced")
     wheel = wheels[0]
