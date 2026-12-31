@@ -3,6 +3,7 @@
 ## Start
 
 ```powershell
+python scripts/build_pillow_backport.py --install --python .\.venv\Scripts\python.exe
 .venv\Scripts\python.exe -m pip install -e ".[dev,documents]"
 .venv\Scripts\python.exe scripts\generate_fixtures.py
 $env:PYTHONPATH = "src"
